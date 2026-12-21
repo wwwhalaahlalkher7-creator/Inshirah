@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-GRADLE_VERSION="9.9.4"
-GRADLE_DISTRIBUTION_SHA256="b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b"
-WRAPPER_JAR_SHA256="621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8"
+GRADLE_VERSION="9.8.1"
+GRADLE_DISTRIBUTION_SHA256="dce76f55f8e251a3a1f130eb120f30b3d271de2b76c9b0729d316b5a1b6dc01f"
+WRAPPER_JAR_SHA256="3b8a25775a69158b5ad2b1d17a80a88dc7b40a352a73eb27d06c612a7ce68e98"
 
 if [[ ! -f "gradle/wrapper/gradle-wrapper.jar" || ! -f "gradlew" || ! -f "gradlew.bat" ]]; then
   if ! command -v gradle >/dev/null 2>&1; then

@@ -4,23 +4,26 @@
 
 | Component | Version |
 |---|---:|
-| Android Gradle Plugin | 9.6.0 |
-| Gradle | 9.9.4 |
+| Android Gradle Plugin | 9.4.1 |
+| Gradle | 9.8.1 |
 | Kotlin / Compose compiler plugin | 2.5.0 |
 | JDK | 17 |
 | Compose BOM | 2026.12.00 |
 | Android compile SDK | 37.0 (API 37, minor 0) |
+| Android Build Tools | 36.0.0 |
 | Android target SDK | 36 |
 | Android minimum SDK | 26 (Android 8.0) |
 
-AGP 9.6 requires Gradle 9.9.3 or newer and JDK 17. Compose BOM 2026.12.00 is used to keep Compose library versions aligned. The Compose 1.13 line requires compile SDK 37.0.
+The previous configuration requested AGP `9.6.0`, but that stable plugin marker was not available from the configured repositories; Gradle therefore failed while resolving `com.android.application`. This project now pins AGP `9.4.1`, a published stable version, and keeps Kotlin `2.5.0` because Kotlin's published compatibility table lists AGP through `9.4.1` and Gradle through `9.8.1`. AGP 9.4 requires Gradle 9.6.0 or newer, uses JDK 17, and supports compile SDK API 37. The selected Gradle 9.8.1 satisfies both constraints. AGP 9.4's default Android Build Tools version is `36.0.0`.
 
-Android SDK Manager publishes the Android 17 platform package as `platforms;android-37.0` (not `platforms;android-37`). The Gradle `compileSdk` block pins `minorApiLevel = 0` to match that exact package.
+Android 17 API 37.0 is installed from the SDK package `platforms;android-37.0`, and the Gradle DSL pins `minorApiLevel = 0` to match it.
 
 Official references:
 
-- [AGP 9.6.0 release notes and compatibility](https://developer.android.com/build/releases/agp-9-6-0-release-notes)
-- [Gradle 9.9.4 release checksums](https://gradle.org/release-checksums/)
+- [AGP 9.4 release notes and compatibility](https://developer.android.com/build/releases/agp-9-4-0-release-notes)
+- [AGP and Gradle compatibility](https://developer.android.com/build/releases/about-agp)
+- [Kotlin Gradle Plugin compatibility](https://kotlinlang.org/docs/gradle-configure-project.html)
+- [Gradle 9.8.1 release checksums](https://gradle.org/release-checksums/)
 - [Compose BOM setup](https://developer.android.com/develop/ui/compose/bom)
 - [Compose compiler plugin migration](https://kotlinlang.org/docs/compose-compiler-migration-guide.html)
 - [AndroidX Activity releases](https://developer.android.com/jetpack/androidx/releases/activity)
@@ -46,7 +49,7 @@ app/build/outputs/apk/debug/app-debug.apk
 
 ## First GitHub Actions run
 
-The original source archive did not contain the Gradle Wrapper JAR or launcher scripts. Both workflows call the bootstrap script as `bash scripts/ensure-gradle-wrapper.sh` rather than executing it directly. This is intentional: GitHub checkouts and ZIP-based uploads can record the script as mode `100644`, which otherwise causes `Permission denied` (exit code 126). The script is also marked executable for local convenience. The workflows install Android SDK package `platforms;android-37.0` and Build Tools `37.0.0`, install Gradle 9.9.4, generate the official Wrapper using Gradle's `wrapper` task, and then build through `./gradlew`. They upload the generated wrapper files as the `inshirah-gradle-wrapper` artifact. Download that artifact and add its files to the repository root so local builds and later CI runs use the same committed wrapper.
+The original source archive did not contain the Gradle Wrapper JAR or launcher scripts. Both workflows call the bootstrap script as `bash scripts/ensure-gradle-wrapper.sh` rather than executing it directly. This is intentional: GitHub checkouts and ZIP-based uploads can record the script as mode `100644`, which otherwise causes `Permission denied` (exit code 126). The script is also marked executable for local convenience. The workflows install SDK package `platforms;android-37.0` and Build Tools `36.0.0`, install Gradle 9.8.1, generate the official Wrapper using Gradle's `wrapper` task, verify its published JAR and distribution checksums, and then build through `./gradlew`. They upload the generated wrapper files as the `inshirah-gradle-wrapper` artifact. Download that artifact and add its files to the repository root so local builds and later CI runs use the same committed wrapper.
 
 ## GitHub Actions workflows
 

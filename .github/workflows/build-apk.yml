@@ -26,12 +26,12 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
 
-      - name: Set up Gradle 9.9.4
+      - name: Set up Gradle 9.8.1
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '9.9.4'
+          gradle-version: '9.8.1'
           cache-provider: basic
 
       - name: Validate pinned project policy
@@ -70,8 +70,8 @@ jobs:
           compileSdk: 37.0 (minorApiLevel=0)
           Native ABI policy: armeabi-v7a, arm64-v8a
           Note: The current source has no native .so libraries; ABI filters apply when native libraries are introduced.
-          Gradle: 9.9.4
-          Android Gradle Plugin: 9.6.0
+          Gradle: 9.8.1
+          Android Gradle Plugin: 9.4.1
           Kotlin: 2.5.0 (AGP built-in Kotlin)
           Commit: ${GITHUB_SHA}
           INFO

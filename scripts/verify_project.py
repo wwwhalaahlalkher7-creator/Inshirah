@@ -54,9 +54,9 @@ def main() -> int:
 
     distribution = re.search(r"^distributionUrl=.*gradle-([0-9.]+)-bin\.zip$", wrapper, re.MULTILINE)
     checksum = re.search(r"^distributionSha256Sum=([0-9a-f]{64})$", wrapper, re.MULTILINE)
-    require(distribution is not None and distribution.group(1) == "9.9.4", "Gradle Wrapper must use 9.9.4")
+    require(distribution is not None and distribution.group(1) == "9.8.1", "Gradle Wrapper must use 9.8.1")
     require(checksum is not None, "Gradle distribution SHA-256 must be configured")
-    require('agp = "9.6.0"' in catalog, "Expected Android Gradle Plugin 9.6.0")
+    require('agp = "9.4.1"' in catalog, "Expected Android Gradle Plugin 9.4.1")
     require('kotlin = "2.5.0"' in catalog, "Expected Kotlin 2.5.0")
 
     # Invoke the bootstrap script through bash: Git checkouts or ZIP extraction
@@ -73,7 +73,7 @@ def main() -> int:
 
     require("chmod +x gradlew" in wrapper_bootstrap, "Wrapper bootstrap must make gradlew executable")
 
-    print("Inshirah project policy check passed: v0.1.1; minSdk 26; compileSdk 37.0; targetSdk 36; ARM32+ARM64; AGP 9.6.0; Gradle 9.9.4; bash-safe wrapper bootstrap")
+    print("Inshirah project policy check passed: v0.1.1; minSdk 26; compileSdk 37.0; targetSdk 36; ARM32+ARM64; AGP 9.4.1; Gradle 9.8.1; Kotlin 2.5.0; bash-safe wrapper bootstrap")
     return 0
 
 

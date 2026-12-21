@@ -32,12 +32,12 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
 
-      - name: Set up Gradle 9.9.4
+      - name: Set up Gradle 9.8.1
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '9.9.4'
+          gradle-version: '9.8.1'
           cache-provider: basic
 
       - name: Validate pinned project policy
