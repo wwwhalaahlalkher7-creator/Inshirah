@@ -10,7 +10,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
-import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -96,6 +96,71 @@ object Alarms {
         existing.cancel()
     }
 
+    /** Creates all channel variants early so users can tune each category in Android settings. */
+    fun ensureNotificationChannels(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val appContext = context.applicationContext
+        val manager = appContext.getSystemService(NotificationManager::class.java)
+        // Remove the 0.7.0 channels that used the default ringtone.
+        listOf("prayer", "adhkar").forEach { c ->
+            listOf("vibrate", "still").forEach { v -> manager.deleteNotificationChannel("inshirah_${c}_sound_$v") }
+        }
+        listOf(Kind.PRAYER, Kind.ADHKAR).forEach { kind ->
+            listOf(false, true).forEach { sound ->
+                listOf(false, true).forEach { vibration ->
+                    ensureChannel(
+                        appContext,
+                        manager,
+                        kind,
+                        PrayerSettings(
+                            notificationSoundEnabled = sound,
+                            notificationVibrationEnabled = vibration
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    internal fun ensureChannel(
+        context: Context,
+        manager: NotificationManager,
+        kind: Kind,
+        settings: PrayerSettings
+    ): String {
+        val sound = settings.notificationSoundEnabled
+        val vibration = settings.notificationVibrationEnabled
+        val category = if (kind == Kind.PRAYER) "prayer" else "adhkar"
+        val soundPart = if (sound) "chime" else "silent"
+        val vibrationPart = if (vibration) "vibrate" else "still"
+        val channelId = "inshirah_${category}_${soundPart}_${vibrationPart}"
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(channelId) == null) {
+            val title = if (kind == Kind.PRAYER) "تنبيهات الصلاة" else "تنبيهات الأذكار"
+            val channel = NotificationChannel(channelId, "$title • ${channelDescription(sound, vibration)}", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = if (kind == Kind.PRAYER) "تذكيرات مواقيت الصلوات حسب إعداداتك." else "تذكيرات الأذكار اليومية حسب إعداداتك."
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                enableVibration(vibration)
+                if (vibration) vibrationPattern = longArrayOf(0L, 220L, 100L, 220L)
+                val audioAttributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                val soundUri = if (sound) Uri.parse("android.resource://${context.packageName}/${R.raw.inshirah_chime}") else null
+                setSound(soundUri, audioAttributes)
+            }
+            manager.createNotificationChannel(channel)
+        }
+        return channelId
+    }
+
+    private fun channelDescription(sound: Boolean, vibration: Boolean): String = when {
+        sound && vibration -> "صوت واهتزاز"
+        sound -> "صوت فقط"
+        vibration -> "اهتزاز فقط"
+        else -> "صامت"
+    }
+
     internal const val EXTRA_NAME = "name"
     internal const val EXTRA_KIND = "kind"
 }
@@ -133,7 +198,7 @@ class AlarmReceiver : BroadcastReceiver() {
         if (!managerCompat.areNotificationsEnabled()) return
 
         val notificationManager = context.getSystemService(NotificationManager::class.java)
-        val channelId = ensureChannel(context, notificationManager, kind, settings)
+        val channelId = Alarms.ensureChannel(context, notificationManager, kind, settings)
         val openApp = PendingIntent.getActivity(
             context,
             OPEN_APP_REQUEST_CODE,
@@ -148,6 +213,8 @@ class AlarmReceiver : BroadcastReceiver() {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setColor(0xFFD96BC4.toInt())
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(openApp)
@@ -162,67 +229,6 @@ class AlarmReceiver : BroadcastReceiver() {
             // Notification permission may be denied; alarm scheduling must continue regardless.
             Log.i("InshirahAlarms", "Notification permission is unavailable.", error)
         }
-    }
-
-    /** Creates all channel variants early so users can tune each category in Android settings. */
-    fun ensureNotificationChannels(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val appContext = context.applicationContext
-        val manager = appContext.getSystemService(NotificationManager::class.java)
-        listOf(Kind.PRAYER, Kind.ADHKAR).forEach { kind ->
-            listOf(false, true).forEach { sound ->
-                listOf(false, true).forEach { vibration ->
-                    ensureChannel(
-                        appContext,
-                        manager,
-                        kind,
-                        PrayerSettings(
-                            notificationSoundEnabled = sound,
-                            notificationVibrationEnabled = vibration
-                        )
-                    )
-                }
-            }
-        }
-    }
-
-    private fun ensureChannel(
-        context: Context,
-        manager: NotificationManager,
-        kind: Kind,
-        settings: PrayerSettings
-    ): String {
-        val sound = settings.notificationSoundEnabled
-        val vibration = settings.notificationVibrationEnabled
-        val category = if (kind == Kind.PRAYER) "prayer" else "adhkar"
-        val soundPart = if (sound) "sound" else "silent"
-        val vibrationPart = if (vibration) "vibrate" else "still"
-        val channelId = "inshirah_${category}_${soundPart}_${vibrationPart}"
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(channelId) == null) {
-            val title = if (kind == Kind.PRAYER) "تنبيهات الصلاة" else "تنبيهات الأذكار"
-            val channel = NotificationChannel(channelId, "$title • ${channelDescription(sound, vibration)}", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = if (kind == Kind.PRAYER) "تذكيرات مواقيت الصلوات حسب إعداداتك." else "تذكيرات الأذكار اليومية حسب إعداداتك."
-                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
-                enableVibration(vibration)
-                if (vibration) vibrationPattern = longArrayOf(0L, 220L, 100L, 220L)
-                val audioAttributes = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-                val soundUri = if (sound) RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) else null
-                setSound(soundUri, audioAttributes)
-            }
-            manager.createNotificationChannel(channel)
-        }
-        return channelId
-    }
-
-    private fun channelDescription(sound: Boolean, vibration: Boolean): String = when {
-        sound && vibration -> "صوت واهتزاز"
-        sound -> "صوت فقط"
-        vibration -> "اهتزاز فقط"
-        else -> "صامت"
     }
 
     private fun notificationId(kind: Kind, name: String): Int = 31 * kind.ordinal + name.hashCode()

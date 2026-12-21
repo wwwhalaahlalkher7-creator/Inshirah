@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate Inshirah v0.7.0 build, compatibility, privacy, prayer, adhkar, and reminder policy."""
+"""Validate Inshirah v0.7.1 build, compatibility, privacy, prayer, adhkar, and reminder policy."""
 from __future__ import annotations
 import re
 import sys
@@ -55,8 +55,8 @@ def main() -> int:
     require('"armeabi-v7a"' in app and '"arm64-v8a"' in app, "ARM32 and ARM64 must both be enabled")
     require('"x86"' not in app and '"x86_64"' not in app, "Intel ABIs are not part of target policy")
 
-    require("appVersionName=0.7.0" in props and "appVersionCode=11" in props,
-            "The current release must be v0.7.0 / version code 11")
+    require("appVersionName=0.7.1" in props and "appVersionCode=12" in props,
+            "The current release must be v0.7.1 / version code 12")
     require('agp = "9.4.1"' in catalog and 'kotlin = "2.5.0"' in catalog,
             "Pinned AGP/Kotlin toolchain changed unexpectedly")
     require('room = "2.8.5"' in catalog and 'datastore = "1.3.0"' in catalog and 'ksp = "2.3.15"' in catalog,
@@ -136,7 +136,7 @@ def main() -> int:
             "Alarm scheduler must honor current reminder preferences, including stale queued alarms")
     require('setExactAndAllowWhileIdle' in alarm_source and 'setAndAllowWhileIdle' in alarm_source and 'canScheduleExactAlarms' in alarm_source,
             "Exact alarms need a permission-aware inexact fallback")
-    require('NotificationChannel' in alarm_source and 'RingtoneManager.getDefaultUri' in alarm_source and 'enableVibration' in alarm_source,
+    require('NotificationChannel' in alarm_source and 'R.raw.inshirah_chime' in alarm_source and 'enableVibration' in alarm_source,
             "Prayer/adhkar notification channels must honor sound and vibration preferences")
     require('rememberLauncherForActivityResult' in reminder_ui and 'POST_NOTIFICATIONS' in reminder_ui,
             "Android 13 notification permission must be requested from notification settings")
@@ -203,10 +203,10 @@ def main() -> int:
     require(source_text.count('getSharedPreferences("inshirah"') == 0,
             "Legacy SharedPreferences access must remain isolated to the migration boundary")
 
-    for token in ("0xFF636363", "0xFF000000", "0xFFA576AD", "0xFFFF7BE1"):
+    for token in ("0xFF17121B", "0xFF251D2B", "0xFFB48CE0", "0xFFFF8FCF"):
         require(token in palette, f"Brand palette token missing: {token}")
 
-    print("Inshirah policy check passed: v0.7.0; Room v2; adhkar favorites/history; Tasbih; Adhan prayer engine; live Qibla; encrypted personal vault; cycle calendar and history; qada audit log; PIN privacy gate; per-event reminders; sound/vibration channels; exact-alarm fallback; time/timezone rescheduling; minSdk 26; ARM32+ARM64")
+    print("Inshirah policy check passed: v0.7.1; Room v2; adhkar favorites/history; Tasbih; Adhan prayer engine; live Qibla; encrypted personal vault; cycle calendar and history; qada audit log; PIN privacy gate; per-event reminders; sound/vibration channels; exact-alarm fallback; time/timezone rescheduling; minSdk 26; ARM32+ARM64")
     return 0
 
 if __name__ == "__main__":

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1 — Build fixes and visual/audio refresh
+
+- Fixed two Kotlin compile errors (notification channel setup location, missing return in PIN verification).
+- New plum-dark palette, serif headings, softer screen transition.
+- Custom reminder chime, tap/completion sounds for adhkar and tasbih, expandable notifications.
+
 ## 0.7.0 — Notifications, reminder controls, and reliable rescheduling
 
 - Added persistent DataStore preferences for the master prayer/adhkar reminders, each individual prayer and dhikr reminder, and sound/vibration behavior. Existing installs receive safe defaults without a database migration.

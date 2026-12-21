@@ -15,9 +15,9 @@
 
 ## Brand identity
 
-- 60% gray: `#636363`
-- 30% black: `#000000`
-- 10% accent gradient: `#A576AD` → `#FF7BE1`
+- 60% plum dark: `#17121B`
+- 30% black: `#251D2B`
+- 10% accent gradient: `#B48CE0` → `#FF8FCF`
 
 ## v0.7.0 reminders and notification reliability
 

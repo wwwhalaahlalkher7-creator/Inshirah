@@ -137,7 +137,7 @@ class PersonalLockRepository(context: Context) {
         }
         val matches = actual != null && MessageDigest.isEqual(expected, actual)
 
-        if (matches) {
+        return if (matches) {
             dataStore.edit { values ->
                 values[FAILED_ATTEMPTS] = 0
                 values[LOCKED_UNTIL] = 0L

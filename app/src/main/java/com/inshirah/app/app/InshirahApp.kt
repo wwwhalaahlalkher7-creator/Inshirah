@@ -102,7 +102,7 @@ fun InshirahApp() {
                     // RTL: a later tab enters from the left.
                     val direction = if (targetState > initialState) -1 else 1
                     val glide = spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold)
-                    (slideInHorizontally(glide) { it / 6 * direction } + fadeIn(tween(220, 80))) togetherWith
+                    (slideInHorizontally(glide) { it / 6 * direction } + fadeIn(tween(260, 80)) + scaleIn(tween(260, 80), initialScale = 0.96f)) togetherWith
                         (slideOutHorizontally(glide) { -it / 6 * direction } + fadeOut(tween(90)))
                 },
                 label = "screens"
@@ -133,7 +133,7 @@ private fun BrandTopBar(currentTitle: String) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column {
-                Text("إنشراح", color = BrandPalette.White, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Text("إنشراح", color = BrandPalette.White, fontSize = 22.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 AnimatedContent(
                     currentTitle,
                     transitionSpec = { (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut()) },

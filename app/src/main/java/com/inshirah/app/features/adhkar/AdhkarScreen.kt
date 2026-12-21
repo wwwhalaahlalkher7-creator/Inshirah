@@ -1,5 +1,12 @@
 package com.inshirah.app.features.adhkar
 
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.runtime.DisposableEffect
+import com.inshirah.app.core.designsystem.AppSounds
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedContent
@@ -74,6 +81,8 @@ fun AdhkarScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
+    val sounds = remember(context) { AppSounds(context.applicationContext) }
+    DisposableEffect(sounds) { onDispose { sounds.release() } }
     val progressRepository = remember(context) { AdhkarProgressRepository(context) }
     val favoritesRepository = remember(context) { AdhkarFavoritesRepository(context) }
     val tasbihRepository = remember(context) { TasbihCounterRepository(context) }
@@ -141,6 +150,7 @@ fun AdhkarScreen(modifier: Modifier = Modifier) {
                                 progressRepository.increment(today, zikr.id, zikr.count)
                             }.onSuccess {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if ((counts[zikr.id] ?: 0) + 1 == zikr.count) sounds.done() else sounds.tick()
                             }.onFailure { storageError = true }
                         }
                     },
@@ -167,7 +177,11 @@ fun AdhkarScreen(modifier: Modifier = Modifier) {
                     onIncrement = { id ->
                         scope.launch {
                             runCatching { tasbihRepository.increment(id) }
-                                .onSuccess { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+                                .onSuccess {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    val c = counters.firstOrNull { it.id == id }
+                                    if (c != null && c.currentCount + 1 == c.targetCount) sounds.done() else sounds.tick()
+                                }
                                 .onFailure { storageError = true }
                         }
                     },
@@ -566,12 +580,13 @@ private fun TasbihCounterCard(
                 }
             }
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(
-                    counter.currentCount.toString(),
-                    color = BrandPalette.White,
-                    fontSize = 44.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                AnimatedContent(
+                    targetState = counter.currentCount,
+                    transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) },
+                    label = "tasbih-count"
+                ) { count ->
+                    Text(count.toString(), color = BrandPalette.White, fontSize = 48.sp, fontWeight = FontWeight.Bold)
+                }
             }
             LinearProgressIndicator(
                 progress = { progress },

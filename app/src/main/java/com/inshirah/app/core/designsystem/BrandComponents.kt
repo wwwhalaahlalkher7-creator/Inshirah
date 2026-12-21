@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -52,7 +53,7 @@ fun ScreenPage(
 @Composable
 fun ScreenHeading(title: String, subtitle: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, color = BrandPalette.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = BrandPalette.White, fontSize = 26.sp, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
         Text(subtitle, color = BrandPalette.Muted, fontSize = 13.sp, lineHeight = 20.sp)
     }
 }
@@ -136,7 +137,7 @@ fun SectionTitle(title: String, trailing: String? = null) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(title, color = BrandPalette.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = BrandPalette.White, fontSize = 18.sp, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
         if (trailing != null) Text(trailing, color = BrandPalette.Muted, fontSize = 12.sp)
     }
 }
