@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate Inshirah v0.10.0 toolchain, offline Quran audio, Mushaf pages, search, prayer, and compatibility policy."""
+"""Validate Inshirah v0.11.0 toolchain, offline Quran audio, Mushaf pages, search, prayer, and compatibility policy."""
 from __future__ import annotations
 
 import re
@@ -62,8 +62,8 @@ def main() -> int:
     require(re.search(r"\btargetSdk\s*=\s*36\b", app) is not None, "targetSdk must remain 36")
     require('"armeabi-v7a"' in app and '"arm64-v8a"' in app, "ARM32 and ARM64 must both be enabled")
     require('"x86"' not in app and '"x86_64"' not in app, "Intel ABIs are not part of target policy")
-    require("appVersionName=0.10.0" in props and "appVersionCode=20" in props,
-            "The current development release must be v0.10.0 / version code 20")
+    require("appVersionName=0.11.0" in props and "appVersionCode=21" in props,
+            "The current development release must be v0.11.0 / version code 21")
     require('agp = "9.4.1"' in catalog and 'kotlin = "2.5.0"' in catalog,
             "Pinned AGP/Kotlin toolchain changed unexpectedly")
     require('room = "2.8.5"' in catalog and 'datastore = "1.3.0"' in catalog and 'ksp = "2.3.15"' in catalog,
@@ -209,8 +209,8 @@ def main() -> int:
             'EXPECTED_AYAH_COUNTS' in quran_verify and 'madani-604' in quran_fetch and
             'previousMushafPage' in quran_loader and 'pageNumbers' in quran_screen,
             "Quran asset loader and build scripts must validate complete text counts and 604-page mapping")
-    require('android_asset' in quran_audio_repository and 'URL(' not in quran_audio_repository,
-            "Quran audio is bundled at build time")
+    require('importPack' in quran_audio_repository and 'URL(' not in quran_audio_repository,
+            "Quran audio is imported locally")
     app_entry = read("app/src/main/java/com/inshirah/app/app/InshirahApp.kt")
     require("@UnstableApi\n@Composable\nfun InshirahApp()" in app_entry,
             "The app navigation entry point must propagate Media3 UnstableApi to QuranScreen call sites")
@@ -255,7 +255,7 @@ def main() -> int:
     for token in ("0xFF636363", "0xFF000000", "0xFFA576AD", "0xFFFF7BE1"):
         require(token in palette, f"Approved brand palette token missing: {token}")
 
-    print("Inshirah policy check passed: v0.10.0; offline imported Quran audio; Media3 background session; Madani 604-page Mushaf; first-launch permissions; fixed reminder channels; Quran search/bookmarks; legacy personal data preserved; Adhan prayer engine; live Qibla; minSdk 26; ARM32+ARM64; approved 60/30/10 palette")
+    print("Inshirah policy check passed: v0.11.0; offline imported Quran audio; Media3 background session; Madani 604-page Mushaf; first-launch permissions; fixed reminder channels; Quran search/bookmarks; legacy personal data preserved; Adhan prayer engine; live Qibla; minSdk 26; ARM32+ARM64; approved 60/30/10 palette")
     return 0
 
 

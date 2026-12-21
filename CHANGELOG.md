@@ -1,3 +1,7 @@
+## 0.11.0
+
+- Audio ships separately (imported once); stable release signing.
+
 ## 0.10.0
 
 - Offline only; Al-Zain khatma imported from ZIP; full adhan from a user file; R8 release build; OGG sounds.

@@ -32,14 +32,24 @@ android {
         }
     }
 
-    androidResources { localeFilters += "ar"; noCompress += "opus" }
+    androidResources { localeFilters += "ar" }
+
+    val keystorePath = System.getenv("KEYSTORE_FILE")
+    signingConfigs {
+        if (keystorePath != null) create("stable") {
+            storeFile = file(keystorePath)
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = "inshirah"
+            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+        }
+    }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (keystorePath != null) "stable" else "debug")
         }
     }
 

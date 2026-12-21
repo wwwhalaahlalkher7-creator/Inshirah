@@ -45,16 +45,16 @@ jobs:
           python3 scripts/fetch_quran.py
           python3 scripts/verify_quran_asset.py
 
-      - name: Add the prepared khatma to the app
+      - name: Load the stable signing key
         env:
-          GH_TOKEN: ${{ github.token }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          set -euo pipefail
-          gh release download khatma-alzain -p khatma-alzain.zip ||
-            { echo "::error::Run the 'Prepare Khatma' workflow first."; exit 1; }
-          mkdir -p app/src/main/assets/quran_audio/alzain
-          unzip -q -o khatma-alzain.zip -d app/src/main/assets/quran_audio/alzain
-          test "$(find app/src/main/assets/quran_audio/alzain -name '*.opus' | wc -l)" -eq 114
+          test -n "$KEYSTORE_BASE64" && test -n "$PASSWORD" ||
+            { echo "::error::Add the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets."; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/inshirah.p12"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/inshirah.p12" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
 
       - name: Ensure Gradle Wrapper is available
         run: bash scripts/ensure-gradle-wrapper.sh
@@ -83,7 +83,7 @@ jobs:
           Application ID: com.inshirah.app
           Version name: ${VERSION_NAME}
           Version code: ${VERSION_CODE}
-          Build type: release (debug key)
+          Build type: release (stable key)
           minSdk: 26 (Android 8.0)
           targetSdk: 36
           compileSdk: 37.2 (minorApiLevel=2)
@@ -107,7 +107,7 @@ jobs:
       - name: Upload APK and checksums
         uses: actions/upload-artifact@v7
         with:
-          name: Inshirah-v0.10.0
+          name: Inshirah-v0.11.0
           path: dist/
           if-no-files-found: error
           retention-days: 14
@@ -129,7 +129,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: inshirah-room-schemas-v0.10.0
+          name: inshirah-room-schemas-v0.11.0
           path: app/schemas/
           if-no-files-found: warn
           retention-days: 30

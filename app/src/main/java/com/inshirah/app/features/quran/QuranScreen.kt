@@ -599,7 +599,7 @@ private fun QuranPlaybackBar(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         if (readers.isEmpty()) {
-            MutedNote("الصوتيات غير مضمنة في هذه النسخة.")
+            MutedNote("استورد ختمة الشيخ الزين من فهرس القرآن لتبدأ الاستماع.")
         } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("القارئ", color = BrandPalette.Muted, fontSize = 11.sp)
