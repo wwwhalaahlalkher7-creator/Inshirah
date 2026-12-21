@@ -4,7 +4,7 @@
 
 ## Current development release
 
-- Version: `0.9.0` (version code `15`)
+- Version: `0.9.1` (version code `16`)
 - Application ID: `com.inshirah.app`
 - Kotlin + Jetpack Compose
 - Single-module, feature-first architecture
@@ -18,6 +18,12 @@
 - 60% graphite: `#636363`
 - 30% black: `#000000`
 - 10% violet-to-pink accent gradient: `#A576AD` → `#FF7BE1`
+
+## v0.9.1 — Build and reminder timing hotfix
+
+- Fixed Kotlin/Compose compile blockers without adding an extended icon library.
+- On first launch or first upgrade, explains and offers the Android Alarms & reminders special-access page when exact alarm access is unavailable. This is required for the closest-to-on-time prayer notifications on Android 12+; if declined, Android's inexact fallback can be delayed.
+- Reschedules reminders after returning from Android settings.
 
 ## v0.9.0 — Offline Quran audio and Mushaf reader
 
@@ -49,7 +55,7 @@
 - Offline prayer-time calculation with eleven calculation presets, Shafi/Hanafi Asr, high-latitude options, and a sensor-driven Qibla compass with a digital fallback.
 - Location selection through Android LocationManager, with manual coordinates available when needed.
 - Adhkar categories, source references, Arabic-aware search, favorites, daily progress history, and customizable Tasbih counters.
-- Prayer and adhkar reminders with distinct default notification sounds, exact-alarm fallback, and date/time/timezone rescheduling.
+- Prayer and adhkar reminders with distinct default notification sounds, first-run exact-alarm access guidance, exact scheduling when authorized, and date/time/timezone rescheduling.
 - The approved 60/30/10 palette and feature-first Compose UI.
 
 ## Build

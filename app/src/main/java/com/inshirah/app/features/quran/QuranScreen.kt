@@ -17,16 +17,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -48,6 +45,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -642,7 +642,8 @@ private fun QuranPlaybackBar(
                     enabled = localReader?.surahs?.contains(surah.number) == true && controller != null,
                     colors = ButtonDefaults.buttonColors(containerColor = BrandPalette.SelectedSurface, contentColor = BrandPalette.GradientEnd)
                 ) {
-                    Icon(if (currentIsPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, contentDescription = null)
+                    if (currentIsPlaying) PauseGlyph(BrandPalette.GradientEnd)
+                    else Icon(Icons.Filled.PlayArrow, contentDescription = null)
                     Text(
                         when {
                             currentIsPlaying -> "إيقاف مؤقت"
@@ -654,7 +655,7 @@ private fun QuranPlaybackBar(
                 }
                 if (playbackReciterId.isNotBlank() && controller != null) {
                     TextButton(onClick = { controller.stop(); controller.clearMediaItems() }) {
-                        Icon(Icons.Filled.Stop, contentDescription = null, tint = BrandPalette.Muted)
+                        StopGlyph(BrandPalette.Muted)
                         Text("إيقاف", color = BrandPalette.Muted, fontSize = 11.sp)
                     }
                 }
@@ -663,6 +664,43 @@ private fun QuranPlaybackBar(
                 MutedNote("هذه السورة غير محفوظة لهذا القارئ. نزّل المصحف أو استكمل تنزيله من الفهرس.")
             }
         }
+    }
+}
+
+
+@Composable
+private fun PauseGlyph(tint: Color) {
+    Canvas(Modifier.size(18.dp)) {
+        val barWidth = size.width * 0.23f
+        val barHeight = size.height * 0.72f
+        val top = size.height * 0.14f
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(size.width * 0.18f, top),
+            size = Size(barWidth, barHeight),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth * 0.18f)
+        )
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(size.width * 0.59f, top),
+            size = Size(barWidth, barHeight),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth * 0.18f)
+        )
+    }
+}
+
+@Composable
+private fun StopGlyph(tint: Color) {
+    Canvas(Modifier.size(16.dp)) {
+        val side = size.minDimension * 0.62f
+        val left = (size.width - side) / 2f
+        val top = (size.height - side) / 2f
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(left, top),
+            size = Size(side, side),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(side * 0.08f)
+        )
     }
 }
 

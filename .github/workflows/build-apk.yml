@@ -80,7 +80,7 @@ jobs:
           Room: 2.8.5 (schema version 2)
           Preferences DataStore: 1.3.0
           Adhan Kotlin: 0.0.7 (MIT)
-          Reminders: per-prayer and per-adhkar toggles, configurable sound/vibration, exact-alarm fallback, time/date/timezone rescheduling
+          Reminders: per-prayer and per-adhkar toggles, fixed app-default sounds, startup exact-alarm access guidance, exact scheduling when allowed, inexact fallback, time/date/timezone rescheduling
           Adhkar: local references, favorites, preserved daily history
           Tasbih: local custom counters and editable targets
           Quran: local bundled Tanzil simple text, 114 surahs, 6236 ayahs, local search/bookmarks/reading progress
@@ -96,7 +96,7 @@ jobs:
       - name: Upload APK and checksums
         uses: actions/upload-artifact@v7
         with:
-          name: Inshirah-v0.9.0-debug
+          name: Inshirah-v0.9.1-debug
           path: dist/
           if-no-files-found: error
           retention-days: 14
@@ -118,7 +118,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: inshirah-room-schemas-v0.9.0
+          name: inshirah-room-schemas-v0.9.1
           path: app/schemas/
           if-no-files-found: warn
           retention-days: 30

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate Inshirah v0.9.0 toolchain, offline Quran audio, Mushaf pages, search, prayer, and compatibility policy."""
+"""Validate Inshirah v0.9.1 toolchain, offline Quran audio, Mushaf pages, search, prayer, and compatibility policy."""
 from __future__ import annotations
 
 import re
@@ -61,8 +61,8 @@ def main() -> int:
     require(re.search(r"\btargetSdk\s*=\s*36\b", app) is not None, "targetSdk must remain 36")
     require('"armeabi-v7a"' in app and '"arm64-v8a"' in app, "ARM32 and ARM64 must both be enabled")
     require('"x86"' not in app and '"x86_64"' not in app, "Intel ABIs are not part of target policy")
-    require("appVersionName=0.9.0" in props and "appVersionCode=15" in props,
-            "The current development release must be v0.9.0 / version code 15")
+    require("appVersionName=0.9.1" in props and "appVersionCode=16" in props,
+            "The current development release must be v0.9.1 / version code 16")
     require('agp = "9.4.1"' in catalog and 'kotlin = "2.5.0"' in catalog,
             "Pinned AGP/Kotlin toolchain changed unexpectedly")
     require('room = "2.8.5"' in catalog and 'datastore = "1.3.0"' in catalog and 'ksp = "2.3.15"' in catalog,
@@ -153,6 +153,9 @@ def main() -> int:
     require('startup_permissions_requested' in main_app_ui and 'ACCESS_COARSE_LOCATION' in main_app_ui and
             'POST_NOTIFICATIONS' in main_app_ui and 'launcher.launch(requested.toTypedArray())' in main_app_ui,
             "First launch must request location and Android 13+ notification access through OS dialogs")
+    require('ACTION_REQUEST_SCHEDULE_EXACT_ALARM' in main_app_ui and 'exact_alarm_prompt_checked' in main_app_ui and
+            'حتى يصلك الأذان في وقته' in main_app_ui and 'Alarms.scheduleNext(context)' in main_app_ui,
+            "First launch/update must explain exact-alarm access and reschedule on return from system settings")
 
     require('version = 2' in db and 'Migration(1, 2)' in db and '.addMigrations(MIGRATION_1_2)' in db,
             "Room database must retain the explicit v1→v2 migration")
@@ -246,7 +249,7 @@ def main() -> int:
     for token in ("0xFF636363", "0xFF000000", "0xFFA576AD", "0xFFFF7BE1"):
         require(token in palette, f"Approved brand palette token missing: {token}")
 
-    print("Inshirah policy check passed: v0.9.0; offline-only Quran audio downloads/playback; Media3 background session; Madani 604-page Mushaf; first-launch permissions; fixed reminder channels; Quran search/bookmarks; legacy personal data preserved; Adhan prayer engine; live Qibla; minSdk 26; ARM32+ARM64; approved 60/30/10 palette")
+    print("Inshirah policy check passed: v0.9.1; offline-only Quran audio downloads/playback; Media3 background session; Madani 604-page Mushaf; first-launch permissions; fixed reminder channels; Quran search/bookmarks; legacy personal data preserved; Adhan prayer engine; live Qibla; minSdk 26; ARM32+ARM64; approved 60/30/10 palette")
     return 0
 
 

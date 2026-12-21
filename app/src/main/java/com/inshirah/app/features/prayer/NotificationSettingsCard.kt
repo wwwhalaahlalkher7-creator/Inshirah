@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -150,7 +151,7 @@ fun NotificationSettingsCard(
                 TextButton(onClick = { requestExactAlarmAccess(context) }) {
                     Text("السماح بالتنبيهات الدقيقة", color = BrandPalette.GradientEnd)
                 }
-                MutedNote("من دون هذا الإذن قد تتأخر بعض التنبيهات بسبب قيود البطارية والنظام. سيظل إنشراح يحاول جدولة تنبيه بديل.")
+                MutedNote("هذا الإذن ضروري لوصول الأذان قريباً من موعده. بدونه يستخدم Android جدولة غير دقيقة وقد يؤخر التنبيه، خصوصاً عند خمول الهاتف.")
             } else {
                 MutedNote("صلاحية جدولة المواعيد الدقيقة متاحة.")
             }

@@ -1,6 +1,10 @@
 package com.inshirah.app.app
 
 import android.Manifest
+import android.app.AlarmManager
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -8,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalDrawerSheet
@@ -19,6 +24,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.inshirah.app.core.location.LocationSync
+import com.inshirah.app.notifications.Alarms
 import com.inshirah.app.features.quran.QuranScreen
 import com.inshirah.app.features.settings.SettingsScreen
 import kotlinx.coroutines.launch
@@ -49,6 +55,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -191,10 +198,16 @@ private fun AutoLocation() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val day = 24 * 60 * 60 * 1000L
+    var showExactAlarmPrompt by rememberSaveable { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        scope.launch { LocationSync.refresh(context, day) }
+        scope.launch {
+            LocationSync.refresh(context, day)
+            Alarms.scheduleNext(context)
+            maybePromptForExactAlarms(context, showPrompt = { showExactAlarmPrompt = it })
+        }
     }
     val firstRunPrefs = remember(context) { context.getSharedPreferences("inshirah_first_run", android.content.Context.MODE_PRIVATE) }
+
     LaunchedEffect(Unit) {
         if (!firstRunPrefs.getBoolean("startup_permissions_requested", false)) {
             val requested = buildList {
@@ -204,18 +217,77 @@ private fun AutoLocation() {
                 }
             }
             firstRunPrefs.edit().putBoolean("startup_permissions_requested", true).apply()
-            if (requested.isNotEmpty()) launcher.launch(requested.toTypedArray())
-            else scope.launch { LocationSync.refresh(context, day) }
+            if (requested.isNotEmpty()) {
+                launcher.launch(requested.toTypedArray())
+            } else {
+                scope.launch {
+                    LocationSync.refresh(context, day)
+                    Alarms.scheduleNext(context)
+                    maybePromptForExactAlarms(context) { showExactAlarmPrompt = it }
+                }
+            }
+        } else {
+            scope.launch {
+                LocationSync.refresh(context, day)
+                Alarms.scheduleNext(context)
+                maybePromptForExactAlarms(context) { showExactAlarmPrompt = it }
+            }
         }
     }
+
     val lifecycle = (context as? ComponentActivity)?.lifecycle
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) scope.launch { LocationSync.refresh(context, day) }
+            if (event == Lifecycle.Event.ON_RESUME) {
+                scope.launch {
+                    LocationSync.refresh(context, day)
+                    // Recompute after returning from Android's Alarms & reminders settings.
+                    Alarms.scheduleNext(context)
+                }
+            }
         }
         lifecycle?.addObserver(observer)
         onDispose { lifecycle?.removeObserver(observer) }
     }
+
+    if (showExactAlarmPrompt) {
+        AlertDialog(
+            onDismissRequest = { showExactAlarmPrompt = false },
+            title = { Text("حتى يصلك الأذان في وقته") },
+            text = {
+                Text(
+                    "يحتاج إنشراح إلى السماح بالتنبيهات الدقيقة من Android حتى يوقظ الهاتف عند موعد الصلاة. بدون هذا الإذن قد يؤخر النظام الأذان، خاصة عندما يكون الهاتف خاملاً."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showExactAlarmPrompt = false
+                    openExactAlarmAccess(context)
+                }) { Text("تفعيل التنبيهات الدقيقة") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExactAlarmPrompt = false }) { Text("لاحقاً") }
+            }
+        )
+    }
+}
+
+private fun maybePromptForExactAlarms(context: android.content.Context, showPrompt: (Boolean) -> Unit) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    val prefs = context.getSharedPreferences("inshirah_first_run", android.content.Context.MODE_PRIVATE)
+    if (prefs.getBoolean("exact_alarm_prompt_checked", false)) return
+    prefs.edit().putBoolean("exact_alarm_prompt_checked", true).apply()
+    val manager = context.getSystemService(AlarmManager::class.java)
+    if (!manager.canScheduleExactAlarms()) showPrompt(true)
+}
+
+private fun openExactAlarmAccess(context: android.content.Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+        data = Uri.parse("package:${context.packageName}")
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { context.startActivity(intent) }
 }
 
 @Composable

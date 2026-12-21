@@ -1,4 +1,4 @@
-# Inshirah architecture — v0.9.0
+# Inshirah architecture — v0.9.1
 
 The app remains a single Android module with feature-first packages. The previous personal tracking section has been removed from the user-facing application. The old encrypted vault is retained only as opaque legacy data so upgrades do not silently erase existing user records.
 
@@ -79,7 +79,7 @@ com.inshirah.app
 - `Schedule.eventsFor` is the complete timetable source. `Schedule.remindersFor` filters reminder events using independent user settings and never treats sunrise as a notification.
 - `Alarms` keeps only the next enabled event in `AlarmManager`. A queued stale alarm is checked against current settings before delivery.
 - Prayer and adhkar have separate fixed-default notification channels and distinct bundled sound/vibration profiles. Android still allows the user to override channel settings at OS level; an app cannot lock those controls.
-- Coarse-location and Android 13+ notification permissions are requested on first launch through normal OS consent dialogs. Exact-alarm access is requested from notification settings on Android 12+; the app falls back to an inexact idle-compatible alarm when required.
+- Coarse-location and Android 13+ notification permissions are requested on first launch through normal OS consent dialogs. On Android 12+, first launch or first upgrade explains and offers the system Alarms & reminders special-access page. Exact alarms use `setExactAndAllowWhileIdle`; if the user declines, the app retains `setAndAllowWhileIdle` as an explicitly less-timely fallback.
 - The receiver recalculates on boot, package replacement, wall-clock date/time changes, timezone changes, and exact-alarm permission grants.
 
 ## Compatibility contract

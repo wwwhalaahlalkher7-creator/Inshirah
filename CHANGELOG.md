@@ -1,3 +1,11 @@
+## 0.9.1 — Kotlin build fixes and on-time reminders
+
+- Fixed Compose compilation: imported `sp`, removed invalid direct `weight` imports, and replaced unavailable extended Pause/Stop icons with lightweight locally drawn controls (no extended icon dependency).
+- Added a first-launch / first-upgrade explanation and system settings hand-off for Android exact-alarm access, which Android 14+ does not pre-grant to most newly installed apps targeting Android 13+.
+- Recompute local reminder alarms when returning from system settings and after startup permission handling.
+- Clarified that without exact-alarm access Android may defer prayer and adhkar reminders; the app retains a graceful inexact fallback.
+- No new runtime library, backend, audio stream, or Room migration.
+
 ## 0.9.0 — Offline Quran audio and Mushaf reader
 
 - Added an offline-only Quran audio library with default reciters Ayman Rushdy Swaid, Alzain Muhammad Ahmad, and Abdulrahman Al-Sudais; additional readers can be searched and selected explicitly.
