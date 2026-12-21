@@ -1,3 +1,15 @@
+## 0.13.0
+
+- Quran screen transitions, preserved index scroll, press feedback on surah rows.
+
+## 0.12.1
+
+- Restored the original colors (slightly deeper gray); basmala is no longer part of verse 1 outside Al-Fatiha.
+
+## 0.12.0
+
+- Uthmani mushaf pages with Quran font; basmala and surah-name duplication fixed; richer index; new colors; default adhan slot.
+
 ## 0.11.0
 
 - Audio ships separately (imported once); stable release signing.

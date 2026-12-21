@@ -26,7 +26,7 @@ internal fun AdhanSoundCard() {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text("صوت الأذان", color = BrandPalette.White, fontSize = 18.sp)
-        MutedNote("اختر ملف أذان كامل من جهازك. بدونه تُستخدم نغمة إنشراح.")
+        MutedNote("اختر ملف أذان كامل من جهازك. بدونه يُستخدم الأذان المضمّن إن وُجد، وإلا فنغمة إنشراح.")
         AdhanRow("كل الصلوات", false)
         AdhanRow("الفجر (اختياري)", true)
     }

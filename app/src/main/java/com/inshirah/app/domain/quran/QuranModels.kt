@@ -4,7 +4,10 @@ data class QuranSurah(
     val number: Int,
     val name: String,
     val ayahs: List<String>,
-    val pageNumbers: List<Int> = emptyList()
+    val pageNumbers: List<Int> = emptyList(),
+    val display: List<String> = ayahs,
+    val makki: Boolean = true,
+    val juz: List<Int> = emptyList()
 )
 
 data class QuranVerseMatch(

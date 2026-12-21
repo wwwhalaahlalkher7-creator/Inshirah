@@ -52,6 +52,28 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
@@ -166,7 +188,27 @@ fun QuranScreen(
         return
     }
 
-    val activeSurah = surahs.getOrNull(openSurahNumber - 1)?.takeIf { it.number == openSurahNumber }
+    // 0 = index, -1 = saved verses, otherwise the open surah. The index keeps its scroll position.
+    val indexState = rememberLazyListState()
+    val target = when {
+        openSurahNumber in 1..surahs.size -> openSurahNumber
+        bookmarksOnly || showingBookmarks -> -1
+        else -> 0
+    }
+    AnimatedContent(
+        targetState = target,
+        transitionSpec = {
+            val motion = tween<IntOffset>(280, easing = FastOutSlowInEasing)
+            val enter = if (initialState > 0 && targetState > 0) {
+                // Right-to-left reading: the next surah arrives from the left.
+                slideInHorizontally(motion) { if (targetState > initialState) -it / 4 else it / 4 }
+            } else if (targetState != 0) slideInVertically(motion) { it / 10 }
+            else slideInVertically(motion) { -it / 20 }
+            (enter + fadeIn(tween(220, 60))) togetherWith fadeOut(tween(120))
+        },
+        label = "quran-screen"
+    ) { screen ->
+    val activeSurah = surahs.getOrNull(screen - 1)
     if (activeSurah != null) {
         QuranReader(
             modifier = modifier,
@@ -200,7 +242,7 @@ fun QuranScreen(
             startAyahIndex = pendingAyahIndex.takeIf { it >= 0 }
                 ?: if (prefs.getInt("surah", 0) == activeSurah.number) prefs.getInt("ayah", 0) else 0
         )
-    } else if (bookmarksOnly || showingBookmarks) {
+    } else if (screen < 0) {
         QuranBookmarks(
             modifier = modifier,
             surahs = surahs,
@@ -218,6 +260,7 @@ fun QuranScreen(
     } else {
         QuranIndex(
             modifier = modifier,
+            listState = indexState,
             surahs = surahs,
             prefs = prefs,
             bookmarks = bookmarks,
@@ -229,11 +272,13 @@ fun QuranScreen(
             onOpenBookmarks = { showingBookmarks = true }
         )
     }
+    }
 }
 
 @Composable
 private fun QuranIndex(
     modifier: Modifier,
+    listState: androidx.compose.foundation.lazy.LazyListState,
     surahs: List<QuranSurah>,
     prefs: android.content.SharedPreferences,
     bookmarks: Set<String>,
@@ -265,6 +310,7 @@ private fun QuranIndex(
     }
 
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -327,11 +373,15 @@ private fun QuranIndex(
 
 @Composable
 private fun SurahRow(surah: QuranSurah, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, label = "surah-press")
     Row(
         Modifier.fillMaxWidth()
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .background(BrandPalette.Black, RoundedCornerShape(18.dp))
             .border(1.dp, MushafGold.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
-            .combinedClickable(onClick = onClick)
+            .combinedClickable(interactionSource = interaction, indication = LocalIndication.current, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -345,11 +395,14 @@ private fun SurahRow(surah: QuranSurah, onClick: () -> Unit) {
             textAlign = TextAlign.Center
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(surah.name, color = BrandPalette.White, fontSize = 19.sp, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
-            val firstPage = surah.pageNumbers.firstOrNull() ?: 0
-            Text("${surah.ayahs.size} آية${if (firstPage > 0) " • صفحة $firstPage" else ""}", color = BrandPalette.Muted, fontSize = 11.sp)
+            Text("سورة ${surah.name}", color = BrandPalette.White, fontSize = 20.sp, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
+            val place = if (surah.makki) "مكية" else "مدنية"
+            Text("$place، آياتها ${toArabicDigits(surah.ayahs.size)}، الجزء ${toArabicDigits(surah.juz.firstOrNull() ?: 1)}", color = BrandPalette.Muted, fontSize = 12.sp)
         }
-        Text("۞", color = MushafGold, fontSize = 22.sp)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(toArabicDigits(surah.pageNumbers.firstOrNull() ?: 1), color = MushafGold, fontSize = 16.sp)
+            Text("صفحة", color = BrandPalette.Muted, fontSize = 10.sp)
+        }
     }
 }
 
@@ -434,6 +487,11 @@ private fun QuranReader(
     var selectedReaderId by rememberSaveable { mutableStateOf("") }
     var selectedAyahIndex by remember(surah.number) { mutableIntStateOf(startAyahIndex.coerceIn(0, surah.ayahs.lastIndex)) }
     val pages = remember(surah) { buildMushafPages(surah) }
+    val assets = LocalContext.current.assets
+    val quranFont = remember {
+        if (assets.list("fonts")?.contains("quran.ttf") == true) FontFamily(Font("fonts/quran.ttf", assets))
+        else FontFamily.Serif
+    }
     val initialPage = remember(pages, startAyahIndex) {
         pages.indexOfFirst { page -> page.verses.any { it.first == startAyahIndex } }.coerceAtLeast(0)
     }
@@ -516,37 +574,35 @@ private fun QuranReader(
                     ) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("سورة ${surah.name}", color = MushafInk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                            Text("الجزء القرآني", color = MushafGold, fontSize = 10.sp)
+                            Text("الجزء ${toArabicDigits(surah.juz.getOrElse(page.verses.first().first) { 1 })}", color = MushafGold, fontSize = 10.sp)
                         }
                         if (surah.number != 1 && surah.number != 9 && page.verses.firstOrNull()?.first == 0) {
-                            Text("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", color = MushafInk, fontSize = fontSize.sp, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                            Text("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", color = MushafInk, fontSize = fontSize.sp, fontFamily = quranFont, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                         }
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            page.verses.forEach { (ayahIndex, ayahText) ->
-                                val isActive = playbackSurahNumber == surah.number && playbackAyahNumber == ayahIndex + 1
-                                val isSelected = selectedAyahIndex == ayahIndex
-                                val verse = QuranVerseMatch(surah.number, surah.name, ayahIndex + 1, ayahText, 0)
-                                Text(
-                                    "$ayahText ۝${toArabicDigits(ayahIndex + 1)}",
-                                    color = MushafInk,
-                                    fontSize = fontSize.sp,
-                                    lineHeight = (fontSize * 1.9f).sp,
-                                    fontFamily = FontFamily.Serif,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier
-                                        .background(if (isActive) MushafHighlight else if (isSelected) MushafGold.copy(alpha = 0.17f) else Color.Transparent, RoundedCornerShape(6.dp))
-                                        .combinedClickable(
-                                            onClick = { selectedAyahIndex = ayahIndex },
-                                            onLongClick = { onToggleBookmark(verse) }
-                                        )
-                                        .padding(horizontal = 2.dp)
-                                )
+                        val flow = buildAnnotatedString {
+                            page.verses.forEach { (ayahIndex, _) ->
+                                val active = playbackSurahNumber == surah.number && playbackAyahNumber == ayahIndex + 1
+                                val style = SpanStyle(background = when {
+                                    active -> MushafHighlight
+                                    selectedAyahIndex == ayahIndex -> MushafGold.copy(alpha = 0.2f)
+                                    else -> Color.Transparent
+                                })
+                                withLink(LinkAnnotation.Clickable("$ayahIndex", TextLinkStyles(style)) { selectedAyahIndex = ayahIndex }) {
+                                    append(surah.display[ayahIndex])
+                                }
+                                append(" \u06DD${toArabicDigits(ayahIndex + 1)} ")
                             }
                         }
+                        Text(
+                            flow,
+                            color = MushafInk,
+                            fontSize = fontSize.sp,
+                            lineHeight = (fontSize * 2.3f).sp,
+                            fontFamily = quranFont,
+                            textAlign = TextAlign.Justify,
+                            style = TextStyle(textDirection = TextDirection.Rtl),
+                            modifier = Modifier.fillMaxWidth()
+                        )
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("صفحة ${toArabicDigits(page.number)}", color = MushafGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             if (selectedVerseNumber != null) {
@@ -561,7 +617,7 @@ private fun QuranReader(
                                     )
                                 }
                             } else {
-                                Text("اضغط مطولاً على آية لحفظها", color = MushafGold, fontSize = 10.sp)
+                                Text("اضغط على آية لتحديدها وحفظها", color = MushafGold, fontSize = 10.sp)
                             }
                         }
                     }

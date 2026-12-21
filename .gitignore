@@ -11,3 +11,5 @@ dist/
 app/src/main/assets/quran.json
 app/src/main/assets/quran_audio/
 khatma-*
+app/src/main/assets/fonts/
+app/src/main/assets/adhan*.ogg

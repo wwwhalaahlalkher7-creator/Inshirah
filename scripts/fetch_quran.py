@@ -72,6 +72,33 @@ def fetch_payload() -> dict:
     raise RuntimeError(f"Unable to fetch Quran source after 4 attempts: {last_error}")
 
 
+FONT_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/amiriquran/AmiriQuran-Regular.ttf"
+
+
+def fetch_display(data: dict) -> list[list[str]]:
+    """Uthmani text for display. The API prefixes the basmala to verse 1; it is shown separately."""
+    global URL
+    simple, URL = URL, URL.replace("quran-simple", "quran-uthmani")
+    try:
+        surahs = fetch_payload()["surahs"]
+    finally:
+        URL = simple
+    result = []
+    for number, surah in enumerate(surahs, start=1):
+        texts = [a["text"].lstrip("\ufeff").rstrip("\r\n") for a in surah["ayahs"]]
+        if len(texts) != EXPECTED_AYAH_COUNTS[number - 1]:
+            raise SystemExit(f"Uthmani verse count mismatch in surah {number}")
+        words = texts[0].split(" ")
+        first = "".join(c for c in words[0] if "\u0621" <= c <= "\u064a" and c != "\u0640")
+        if number not in (1, 9) and first == "بسم" and len(words) > 4:
+            texts[0] = " ".join(words[4:])
+        result.append(texts)
+    font = OUT.parent / "fonts/quran.ttf"
+    font.parent.mkdir(parents=True, exist_ok=True)
+    urllib.request.urlretrieve(FONT_URL, font)
+    return result
+
+
 def main() -> int:
     data = fetch_payload()
     edition = data.get("edition") or {}
@@ -83,6 +110,7 @@ def main() -> int:
     if not isinstance(source_surahs, list) or len(source_surahs) != EXPECTED_SURAHS:
         raise SystemExit(f"Unexpected Quran surah list: expected {EXPECTED_SURAHS}")
 
+    display = fetch_display(data)
     surahs: list[dict[str, object]] = []
     ayah_count = 0
     previous_page = 0
@@ -122,7 +150,9 @@ def main() -> int:
             # Remove only transport BOM/newline artifacts. Verse content stays verbatim.
             ayahs.append(text.lstrip("\ufeff").rstrip("\r\n"))
         ayah_count += len(ayahs)
-        surahs.append({"name": name, "ayahs": ayahs, "pages": pages})
+        surahs.append({"name": name, "ayahs": ayahs, "pages": pages, "display": display[index - 1],
+                       "makki": source_surah.get("revelationType") == "Meccan",
+                       "juz": [a["juz"] for a in source_ayahs]})
 
     if ayah_count != EXPECTED_AYAHS:
         raise SystemExit(f"Unexpected Quran text: {len(surahs)} surahs, {ayah_count} ayahs")

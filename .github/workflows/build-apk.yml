@@ -56,6 +56,17 @@ jobs:
           echo "KEYSTORE_FILE=$RUNNER_TEMP/inshirah.p12" >> "$GITHUB_ENV"
           echo "KEYSTORE_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
 
+      - name: Add the default adhan (adhan/makkah.mp3, optional adhan/fajr.mp3)
+        run: |
+          set -euo pipefail
+          [ -f adhan/makkah.mp3 ] || { echo "::warning::adhan/makkah.mp3 is missing; building without a default adhan."; exit 0; }
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg; }
+          mkdir -p app/src/main/assets
+          ffmpeg -v error -i adhan/makkah.mp3 -vn -ac 1 -c:a libopus -b:a 32k app/src/main/assets/adhan.ogg
+          if [ -f adhan/fajr.mp3 ]; then
+            ffmpeg -v error -i adhan/fajr.mp3 -vn -ac 1 -c:a libopus -b:a 32k app/src/main/assets/adhan_fajr.ogg
+          fi
+
       - name: Ensure Gradle Wrapper is available
         run: bash scripts/ensure-gradle-wrapper.sh
 
@@ -107,7 +118,7 @@ jobs:
       - name: Upload APK and checksums
         uses: actions/upload-artifact@v7
         with:
-          name: Inshirah-v0.11.0
+          name: Inshirah-v0.13.0
           path: dist/
           if-no-files-found: error
           retention-days: 14
@@ -129,7 +140,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: inshirah-room-schemas-v0.11.0
+          name: inshirah-room-schemas-v0.13.0
           path: app/schemas/
           if-no-files-found: warn
           retention-days: 30

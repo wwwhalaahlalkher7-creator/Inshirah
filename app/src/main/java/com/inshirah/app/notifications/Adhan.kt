@@ -11,6 +11,7 @@ import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.inshirah.app.MainActivity
 import com.inshirah.app.R
 import java.io.File
 
@@ -32,6 +33,10 @@ class AdhanService : Service() {
             .setContentTitle("حان الآن موعد صلاة $name")
             .addAction(0, "إيقاف الأذان", stop)
             .setDeleteIntent(stop)
+            .setContentIntent(PendingIntent.getActivity(this, 42, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setColor(0xFFD96BC4.toInt())
             .build()
         ServiceCompat.startForeground(this, 41, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         player?.release()
@@ -39,7 +44,10 @@ class AdhanService : Service() {
             MediaPlayer().apply {
                 setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
                 setWakeMode(this@AdhanService, PowerManager.PARTIAL_WAKE_LOCK)
-                setDataSource(file(this@AdhanService, name == "الفجر").path)
+                val fajr = name == "الفجر"
+                val own = file(this@AdhanService, fajr)
+                if (own.isFile) setDataSource(own.path)
+                else assets.openFd(bundled(this@AdhanService, fajr)!!).use { setDataSource(it.fileDescriptor, it.startOffset, it.length) }
                 setOnCompletionListener { stopSelf() }
                 prepare()
                 start()
@@ -60,8 +68,13 @@ class AdhanService : Service() {
         fun file(context: Context, fajr: Boolean) =
             slot(context, fajr).takeIf { it.isFile } ?: slot(context, false)
 
+        private fun bundled(context: Context, fajr: Boolean): String? {
+            val names = context.assets.list("").orEmpty()
+            return listOfNotNull("adhan_fajr.ogg".takeIf { fajr }, "adhan.ogg").firstOrNull { it in names }
+        }
+
         fun tryStart(context: Context, name: String): Boolean =
-            name != "الشروق" && file(context, name == "الفجر").isFile && runCatching {
+            name != "الشروق" && (file(context, name == "الفجر").isFile || bundled(context, name == "الفجر") != null) && runCatching {
                 ContextCompat.startForegroundService(context, Intent(context, AdhanService::class.java).putExtra(NAME, name))
             }.isSuccess
     }
