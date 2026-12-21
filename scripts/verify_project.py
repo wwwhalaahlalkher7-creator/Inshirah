@@ -31,7 +31,12 @@ def main() -> int:
     require('namespace = "com.inshirah.app"' in app, "Android namespace changed unexpectedly")
     require('applicationId = "com.inshirah.app"' in app, "Application ID changed unexpectedly")
     require(re.search(r"\bminSdk\s*=\s*26\b", app) is not None, "minSdk must remain 26 (Android 8.0)")
-    require(re.search(r"\bcompileSdk\s*=\s*37\b", app) is not None, "compileSdk must remain 37")
+    compile_sdk_37_0 = re.search(
+        r"compileSdk\s*\{\s*version\s*=\s*release\(37\)\s*\{\s*minorApiLevel\s*=\s*0\s*\}\s*\}",
+        app,
+        re.DOTALL,
+    )
+    require(compile_sdk_37_0 is not None, "compileSdk must target Android 17 API 37.0")
     require(re.search(r"\btargetSdk\s*=\s*36\b", app) is not None, "targetSdk must remain 36")
 
     arm32 = '"armeabi-v7a"' in app
@@ -51,7 +56,7 @@ def main() -> int:
     require('agp = "9.6.0"' in catalog, "Expected Android Gradle Plugin 9.6.0")
     require('kotlin = "2.5.0"' in catalog, "Expected Kotlin 2.5.0")
 
-    print("Inshirah project policy check passed: v0.1.1; API 26..36; ARM32+ARM64; AGP 9.6.0; Gradle 9.9.4")
+    print("Inshirah project policy check passed: v0.1.1; minSdk 26; compileSdk 37.0; targetSdk 36; ARM32+ARM64; AGP 9.6.0; Gradle 9.9.4")
     return 0
 
 

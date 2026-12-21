@@ -9,11 +9,13 @@
 | Kotlin / Compose compiler plugin | 2.5.0 |
 | JDK | 17 |
 | Compose BOM | 2026.12.00 |
-| Android compile SDK | 37 |
+| Android compile SDK | 37.0 (API 37, minor 0) |
 | Android target SDK | 36 |
 | Android minimum SDK | 26 (Android 8.0) |
 
-AGP 9.6 requires Gradle 9.9.3 or newer and JDK 17. Compose BOM 2026.12.00 is used to keep Compose library versions aligned. The Compose 1.13 line requires compile SDK 37.
+AGP 9.6 requires Gradle 9.9.3 or newer and JDK 17. Compose BOM 2026.12.00 is used to keep Compose library versions aligned. The Compose 1.13 line requires compile SDK 37.0.
+
+Android SDK Manager publishes the Android 17 platform package as `platforms;android-37.0` (not `platforms;android-37`). The Gradle `compileSdk` block pins `minorApiLevel = 0` to match that exact package.
 
 Official references:
 
@@ -44,7 +46,7 @@ app/build/outputs/apk/debug/app-debug.apk
 
 ## First GitHub Actions run
 
-The original source archive did not contain the Gradle Wrapper JAR or launcher scripts. The workflows install Gradle 9.9.4, generate the official Wrapper using Gradle's `wrapper` task, and then build through `./gradlew`. They upload the generated wrapper files as the `inshirah-gradle-wrapper` artifact. Download that artifact and add its files to the repository root so local builds and later CI runs use the same committed wrapper.
+The original source archive did not contain the Gradle Wrapper JAR or launcher scripts. The workflows install Android SDK package `platforms;android-37.0` and Build Tools `37.0.0`, install Gradle 9.9.4, generate the official Wrapper using Gradle's `wrapper` task, and then build through `./gradlew`. They upload the generated wrapper files as the `inshirah-gradle-wrapper` artifact. Download that artifact and add its files to the repository root so local builds and later CI runs use the same committed wrapper.
 
 ## GitHub Actions workflows
 

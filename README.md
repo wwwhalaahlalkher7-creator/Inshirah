@@ -8,7 +8,7 @@
 
 - Kotlin + Jetpack Compose.
 - Android 8.0 (API 26) كحد أدنى.
-- `compileSdk = 37` و`targetSdk = 36`.
+- `compileSdk = 37.0` و`targetSdk = 36` (Android 17 API 37.0).
 - سياسة المعماريات للمكتبات الأصلية: ARM32 (`armeabi-v7a`) وARM64 (`arm64-v8a`) فقط.
 - لا يوجد Backend أو API مدفوع مطلوب للوظائف الأساسية.
 - إصدار التطوير الحالي: `0.1.1`، ورمز الإصدار `2`.
@@ -21,6 +21,10 @@
 - `Build Inshirah APK`: تشغيل يدوي لبناء APK تجريبي ورفعه كـ Artifact.
 
 **ملاحظة حول Gradle Wrapper:** الأرشيف الأصلي لم يتضمن ملفات Gradle Wrapper. لذلك ينشئ GitHub Actions الـ Wrapper الرسمي باستخدام Gradle 9.9.4 في بداية كل تشغيل، ويتحقق من بصمة ملف JAR ثم يبني عبر `./gradlew`. تُرفع الملفات الناتجة أيضاً كـ Artifact باسم `inshirah-gradle-wrapper` لاستخدامها محلياً اختيارياً. إضافة هذه الملفات إلى المستودع موصى بها للبناء المحلي، لكنها ليست شرطاً لتشغيل GitHub Actions في المرات التالية.
+
+## ملاحظة Android 17 SDK
+
+تُثبّت منصة Android 17 في SDK Manager باسم الحزمة `platforms;android-37.0`، وليس `platforms;android-37`. ويحدد Gradle `minorApiLevel = 0` صراحةً حتى يطابق إعداد البناء اسم المنصة المثبتة.
 
 ## الحالة الحالية
 

@@ -26,7 +26,7 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Set up Gradle 9.9.4
         uses: gradle/actions/setup-gradle@v6
@@ -67,7 +67,7 @@ jobs:
           Build type: debug
           minSdk: 26 (Android 8.0)
           targetSdk: 36
-          compileSdk: 37
+          compileSdk: 37.0 (minorApiLevel=0)
           Native ABI policy: armeabi-v7a, arm64-v8a
           Note: The current source has no native .so libraries; ABI filters apply when native libraries are introduced.
           Gradle: 9.9.4

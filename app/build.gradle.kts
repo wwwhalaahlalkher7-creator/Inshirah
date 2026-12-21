@@ -8,7 +8,13 @@ val appVersionCode = providers.gradleProperty("appVersionCode").get().toInt()
 
 android {
     namespace = "com.inshirah.app"
-    compileSdk = 37
+    // Android 17 is published as the minor platform package android-37.0.
+    // Pin the minor API level so AGP resolves the same SDK package installed in CI.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 0
+        }
+    }
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
