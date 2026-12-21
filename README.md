@@ -4,7 +4,7 @@
 
 ## Current development release
 
-- Version: `0.9.1` (version code `16`)
+- Version: `0.9.2` (version code `17`)
 - Application ID: `com.inshirah.app`
 - Kotlin + Jetpack Compose
 - Single-module, feature-first architecture
@@ -19,7 +19,13 @@
 - 30% black: `#000000`
 - 10% violet-to-pink accent gradient: `#A576AD` → `#FF7BE1`
 
-## v0.9.1 — Build and reminder timing hotfix
+## v0.9.2 — Media3 Lint opt-in hotfix
+
+- Applied the Media3 `@UnstableApi` annotation directly to Media3-using declarations so Android Lint recognizes the opt-in.
+- Preserved Compose-only Kotlin `@OptIn` annotations separately.
+- No dependency, runtime behavior, permission, or database change.
+
+## v0.9.2 — Build and reminder timing hotfix
 
 - Fixed Kotlin/Compose compile blockers without adding an extended icon library.
 - On first launch or first upgrade, explains and offers the Android Alarms & reminders special-access page when exact alarm access is unavailable. This is required for the closest-to-on-time prayer notifications on Android 12+; if declined, Android's inexact fallback can be delayed.

@@ -83,7 +83,7 @@ private val MushafHighlight = Color(0xFFEAD9A7)
 
 private data class MushafPage(val number: Int, val verses: List<Pair<Int, String>>)
 
-@OptIn(UnstableApi::class)
+@UnstableApi
 @Composable
 fun QuranScreen(
     modifier: Modifier = Modifier,
@@ -407,7 +407,8 @@ private fun QuranBookmarks(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class, UnstableApi::class)
+@UnstableApi
+@OptIn(ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun QuranReader(
     modifier: Modifier,
@@ -575,7 +576,7 @@ private fun QuranReader(
     }
 }
 
-@OptIn(UnstableApi::class)
+@UnstableApi
 @Composable
 private fun QuranPlaybackBar(
     surah: QuranSurah,

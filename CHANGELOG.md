@@ -1,3 +1,10 @@
+## 0.9.2 — Media3 Lint opt-in hotfix
+
+- Replaced ineffective Kotlin `@OptIn(UnstableApi::class)` usage with the direct Media3 `@UnstableApi` annotation on each declaration that uses Media3 APIs.
+- Kept Compose experimental opt-ins separate from the Media3 annotation.
+- Added source-policy checks so CI catches this exact Lint regression before Gradle Lint.
+- Bumped the app to version code 17; no runtime behavior, dependency, permission, or data migration changed.
+
 ## 0.9.1 — Kotlin build fixes and on-time reminders
 
 - Fixed Compose compilation: imported `sp`, removed invalid direct `weight` imports, and replaced unavailable extended Pause/Stop icons with lightweight locally drawn controls (no extended icon dependency).

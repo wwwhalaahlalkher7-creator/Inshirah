@@ -51,7 +51,7 @@ def fetch_payload() -> dict:
         request = urllib.request.Request(
             URL,
             headers={
-                "User-Agent": "Inshirah-Android-build/0.9.1 (+offline-Quran-asset)",
+                "User-Agent": "Inshirah-Android-build/0.9.2 (+offline-Quran-asset)",
                 "Accept": "application/json",
             },
         )

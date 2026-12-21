@@ -13,7 +13,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 
-@OptIn(UnstableApi::class)
+@UnstableApi
 @Composable
 internal fun rememberQuranMediaController(): MediaController? {
     val context = LocalContext.current
