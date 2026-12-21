@@ -1,5 +1,13 @@
 package com.inshirah.app.features.adhkar
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,7 +41,17 @@ import com.inshirah.app.data.content.AdhkarData
 @Composable
 fun AdhkarScreen(modifier: Modifier = Modifier) {
     var selectedCategory by remember { mutableStateOf(AdhkarData.categories.first()) }
-    val counts = remember { mutableStateMapOf<Int, Int>() }
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    // Progress is kept for the current day only.
+    val store = remember { context.getSharedPreferences("adhkar_progress", 0) }
+    val today = remember { java.time.LocalDate.now().toString() }
+    val counts = remember {
+        if (store.getString("day", null) != today) store.edit().clear().putString("day", today).apply()
+        mutableStateMapOf<Int, Int>().apply {
+            AdhkarData.adhkar.forEach { put(it.id, store.getInt("z${it.id}", 0)) }
+        }
+    }
     val visibleAdhkar = AdhkarData.adhkar.filter { it.category == selectedCategory }
 
     ScreenPage(modifier.verticalScroll(rememberScrollState())) {
@@ -53,12 +71,26 @@ fun AdhkarScreen(modifier: Modifier = Modifier) {
             }
         }
         AccentLabel("ورد ${selectedCategory}")
-        visibleAdhkar.forEach { zikr ->
+        val done = visibleAdhkar.count { (counts[it.id] ?: 0) >= it.count }
+        val progress by animateFloatAsState(done.toFloat() / visibleAdhkar.size.coerceAtLeast(1), tween(600), label = "progress")
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth(),
+            color = BrandPalette.GradientEnd,
+            trackColor = BrandPalette.Black
+        )
+        visibleAdhkar.forEachIndexed { index, zikr -> key(zikr.id) {
             val completed = (counts[zikr.id] ?: 0).coerceAtMost(zikr.count)
             val remaining = (zikr.count - completed).coerceAtLeast(0)
             DarkCard(
-                modifier = Modifier.clickable {
-                    if (remaining > 0) counts[zikr.id] = completed + 1
+                modifier = Modifier.animateContentSize(),
+                delayMs = index.coerceAtMost(5) * 70,
+                onClick = {
+                    if (remaining > 0) {
+                        counts[zikr.id] = completed + 1
+                        store.edit().putInt("z${zikr.id}", completed + 1).apply()
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    }
                 }
             ) {
                 Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -74,7 +106,7 @@ fun AdhkarScreen(modifier: Modifier = Modifier) {
                     }
                 }
             }
-        }
-        MutedNote("المحتوى الحالي أولي، وستتم مراجعته وتوثيق مصادره قبل الإصدار المستقر. حفظ التقدم الدائم ضمن v0.3.0.")
+        } }
+        MutedNote("المحتوى الحالي أولي، وستتم مراجعته وتوثيق مصادره قبل الإصدار المستقر. يُحفظ تقدمك حتى نهاية اليوم.")
     }
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- Fixed the Brush/Color type mismatch in GradientActionButton.
+- Added screen transitions, card entrance, rolling countdown, press and navigation animations.
+- Adhkar progress is saved for the current day, with a progress bar and haptic feedback.
+- Back returns to the home tab.
+
 ## 0.2.0 — Feature-first structure and visual identity
 
 - Reorganized the single-module application into feature-first packages: app shell, design system, bundled content, local preferences, domain prayer/search/schedule, feature screens, and notifications.

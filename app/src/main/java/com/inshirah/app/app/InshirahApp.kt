@@ -1,5 +1,11 @@
 package com.inshirah.app.app
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -52,7 +58,8 @@ private val destinations = listOf(
 
 @Composable
 fun InshirahApp() {
-    var selectedIndex by remember { mutableIntStateOf(0) }
+    var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
+    BackHandler(enabled = selectedIndex != 0) { selectedIndex = 0 }
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { /* The app remains usable when notification permission is denied. */ }
@@ -73,8 +80,13 @@ fun InshirahApp() {
                             selected = selectedIndex == index,
                             onClick = { selectedIndex = index },
                             icon = {
+                                val iconScale by animateFloatAsState(
+                                    if (selectedIndex == index) 1.25f else 1f,
+                                    spring(dampingRatio = 0.4f), label = "nav"
+                                )
                                 Icon(
-                                    destination.icon,
+                                    modifier = Modifier.graphicsLayer { scaleX = iconScale; scaleY = iconScale },
+                                    imageVector = destination.icon,
                                     contentDescription = destination.label
                                 )
                             },
@@ -92,17 +104,30 @@ fun InshirahApp() {
             }
         ) { innerPadding ->
             val modifier = Modifier.padding(innerPadding)
-            when (selectedIndex) {
-                0 -> HomeScreen(modifier)
-                1 -> AdhkarScreen(modifier)
-                2 -> PersonalScreen(modifier)
-                else -> AssistantScreen(modifier)
+            AnimatedContent(
+                targetState = selectedIndex,
+                transitionSpec = {
+                    val direction = if (targetState > initialState) 1 else -1
+                    (slideInHorizontally(tween(350)) { it / 4 * direction } + fadeIn(tween(350))) togetherWith
+                        (slideOutHorizontally(tween(250)) { -it / 4 * direction } + fadeOut(tween(200)))
+                },
+                label = "screens"
+            ) { page ->
+                when (page) {
+                    0 -> HomeScreen(modifier)
+                    1 -> AdhkarScreen(modifier)
+                    2 -> PersonalScreen(modifier)
+                    else -> AssistantScreen(modifier)
+                }
             }
         }
 }
 
 @Composable
 private fun BrandTopBar(currentTitle: String) {
+    val pulse by rememberInfiniteTransition(label = "logo").animateFloat(
+        1f, 1.12f, infiniteRepeatable(tween(1600), RepeatMode.Reverse), label = "pulse"
+    )
     androidx.compose.material3.Surface(color = BrandPalette.Black) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 13.dp),
@@ -111,11 +136,14 @@ private fun BrandTopBar(currentTitle: String) {
         ) {
             Column {
                 Text("إنشراح", color = BrandPalette.White, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                Text(currentTitle, color = BrandPalette.GradientEnd, fontSize = 12.sp)
+                AnimatedContent(currentTitle, label = "title") { title ->
+                    Text(title, color = BrandPalette.GradientEnd, fontSize = 12.sp)
+                }
             }
             Box(
                 modifier = Modifier
                     .size(34.dp)
+                    .graphicsLayer { scaleX = pulse; scaleY = pulse }
                     .background(BrandPalette.AccentGradient, CircleShape),
                 contentAlignment = Alignment.Center
             ) {

@@ -1,5 +1,12 @@
 package com.inshirah.app.core.designsystem
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,11 +57,20 @@ fun ScreenHeading(title: String, subtitle: String) {
 @Composable
 fun DarkCard(
     modifier: Modifier = Modifier,
+    delayMs: Int = 0,
+    onClick: (() -> Unit)? = null,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
+    val enter = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { enter.animateTo(1f, tween(450, delayMs, FastOutSlowInEasing)) }
+    val shape = RoundedCornerShape(22.dp)
     Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer { alpha = enter.value; translationY = (1f - enter.value) * 40.dp.toPx() }
+            .clip(shape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        shape = shape,
         colors = CardDefaults.cardColors(containerColor = BrandPalette.Black),
         content = content
     )
@@ -67,11 +83,15 @@ fun GradientActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.94f else 1f, spring(dampingRatio = 0.5f), label = "press")
     Box(
         modifier = modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(RoundedCornerShape(16.dp))
-            .background(if (enabled) BrandPalette.AccentGradient else BrandPalette.Divider)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .background(if (enabled) BrandPalette.AccentGradient else SolidColor(BrandPalette.Divider))
+            .clickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 13.dp),
         contentAlignment = Alignment.Center
     ) {

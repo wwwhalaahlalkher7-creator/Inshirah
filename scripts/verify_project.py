@@ -39,8 +39,8 @@ def main() -> int:
 
     version_name = re.search(r"^appVersionName=(.+)$", props, re.MULTILINE)
     version_code = re.search(r"^appVersionCode=(\d+)$", props, re.MULTILINE)
-    require(version_name is not None and version_name.group(1).strip() == "0.2.0", "Expected appVersionName=0.2.0")
-    require(version_code is not None and int(version_code.group(1)) == 3, "Expected appVersionCode=3")
+    require(version_name is not None and version_name.group(1).strip() == "0.3.0", "Expected appVersionName=0.3.0")
+    require(version_code is not None and int(version_code.group(1)) == 4, "Expected appVersionCode=4")
 
     distribution = re.search(r"^distributionUrl=.*gradle-([0-9.]+)-bin\.zip$", wrapper, re.MULTILINE)
     require(distribution is not None and distribution.group(1) == "9.8.1", "Gradle Wrapper must use 9.8.1")
@@ -81,7 +81,7 @@ def main() -> int:
     require("allowBackup=\"false\"" in manifest,
             "Sensitive personal data backup must remain disabled in v0.2.0")
 
-    print("Inshirah project policy check passed: v0.2.0; minSdk 26; compileSdk 37.2; targetSdk 36; ARM32+ARM64; feature-first packages; 60/30/10 brand palette")
+    print("Inshirah project policy check passed: v0.3.0; minSdk 26; compileSdk 37.2; targetSdk 36; ARM32+ARM64; feature-first packages; 60/30/10 brand palette")
     return 0
 
 if __name__ == "__main__":

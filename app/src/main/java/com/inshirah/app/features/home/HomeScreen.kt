@@ -1,5 +1,13 @@
 package com.inshirah.app.features.home
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -102,19 +110,15 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     ScreenPage(modifier.verticalScroll(rememberScrollState())) {
         ScreenHeading("يومك في إنشراح", formatToday())
 
-        DarkCard {
+        DarkCard(delayMs = 0) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 AccentLabel("الموعد القادم")
                 if (nextEvent != null) {
                     Text(nextEvent.name, color = BrandPalette.White, fontSize = 29.sp, fontWeight = FontWeight.Bold)
                     val remainingSeconds = ((nextEvent.millis - now) / 1_000).coerceAtLeast(0)
-                    Text(
-                        "${(remainingSeconds / 3_600).toString().padStart(2, '0')}:" +
-                            "${((remainingSeconds % 3_600) / 60).toString().padStart(2, '0')}:" +
-                            "${(remainingSeconds % 60).toString().padStart(2, '0')}",
-                        color = BrandPalette.GradientEnd,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.SemiBold
+                    RollingClock(
+                        listOf(remainingSeconds / 3_600, remainingSeconds % 3_600 / 60, remainingSeconds % 60)
+                            .joinToString(":") { it.toString().padStart(2, '0') }
                     )
                     MutedNote(formatClock(nextEvent.millis))
                 } else {
@@ -126,13 +130,14 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             }
         }
 
-        DarkCard {
+        DarkCard(delayMs = 90) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionTitle("مواقيت اليوم", "حسب الموقع المحفوظ")
                 todaysEvents.forEach { event ->
                     val selected = nextEvent?.millis == event.millis && nextEvent.name == event.name
                     Row(
                         modifier = Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
                             .background(if (selected) BrandPalette.SelectedSurface else BrandPalette.Black)
                             .padding(vertical = 8.dp, horizontal = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -145,7 +150,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             }
         }
 
-        DarkCard {
+        DarkCard(delayMs = 180) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionTitle("اتجاه القبلة")
                 Text("$qibla°", color = BrandPalette.GradientEnd, fontSize = 30.sp, fontWeight = FontWeight.Bold)
@@ -153,7 +158,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             }
         }
 
-        DarkCard {
+        DarkCard(delayMs = 270) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionTitle("طريقة حساب الصلاة")
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -179,6 +184,25 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                     onClick = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
                 )
                 if (locationMessage.isNotBlank()) MutedNote(locationMessage)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RollingClock(value: String) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row {
+            value.forEach { char ->
+                AnimatedContent(
+                    targetState = char,
+                    transitionSpec = {
+                        (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut())
+                    },
+                    label = "digit"
+                ) { digit ->
+                    Text(digit.toString(), color = BrandPalette.GradientEnd, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }
