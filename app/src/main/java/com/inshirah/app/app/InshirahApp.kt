@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.media3.common.util.UnstableApi
 import com.inshirah.app.core.location.LocationSync
 import com.inshirah.app.notifications.Alarms
 import com.inshirah.app.features.quran.QuranScreen
@@ -96,6 +97,7 @@ private val drawerEntries = listOf(
     QURAN_BOOKMARKS to AppDestination("الآيات المحفوظة", Icons.Filled.Favorite)
 )
 
+@UnstableApi
 @Composable
 fun InshirahApp() {
     var selectedIndex by rememberSaveable { mutableIntStateOf(0) }

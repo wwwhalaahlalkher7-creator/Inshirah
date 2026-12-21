@@ -1,3 +1,9 @@
+## 0.9.3 — Media3 opt-in propagation fix
+
+- Marked the top-level `InshirahApp` composable with Media3 `@UnstableApi`, because it invokes `QuranScreen` declarations that expose Media3's unstable API marker.
+- This covers both Quran navigation entry points (reader and saved verses) and resolves the remaining Lint opt-in errors at the call site.
+- No runtime behavior, dependency, permission, or database migration changed.
+
 ## 0.9.2 — Media3 Lint opt-in hotfix
 
 - Replaced ineffective Kotlin `@OptIn(UnstableApi::class)` usage with the direct Media3 `@UnstableApi` annotation on each declaration that uses Media3 APIs.
