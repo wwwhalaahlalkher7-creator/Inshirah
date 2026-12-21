@@ -48,6 +48,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     ScreenPage(modifier.verticalScroll(rememberScrollState())) {
         ScreenHeading("الإعدادات", "كل خيارات التطبيق في مكان واحد")
         NotificationSettingsCard(settings = settings, repository = repository)
+        AdhanSoundCard()
         DarkCard {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionTitle("طريقة حساب المواقيت")

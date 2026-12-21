@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   build:
-    name: Build debug APK (ARM target policy)
+    name: Build release APK (ARM target policy)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
 
@@ -45,11 +45,22 @@ jobs:
           python3 scripts/fetch_quran.py
           python3 scripts/verify_quran_asset.py
 
+      - name: Restore cached khatma
+        uses: actions/cache@v4
+        with:
+          path: app/src/main/assets/quran_audio
+          key: khatma-alzain-${{ hashFiles('scripts/fetch_khatma.sh') }}
+
+      - name: Import Al-Zain khatma into the app
+        run: |
+          command -v ffmpeg >/dev/null || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
+          bash scripts/fetch_khatma.sh
+
       - name: Ensure Gradle Wrapper is available
         run: bash scripts/ensure-gradle-wrapper.sh
 
       - name: Test, lint, and build APK
-        run: ./gradlew --no-daemon clean testDebugUnitTest lintDebug assembleDebug
+        run: ./gradlew --no-daemon clean testDebugUnitTest lintDebug assembleRelease
 
       - name: Prepare build outputs
         shell: bash
@@ -61,10 +72,10 @@ jobs:
           test -n "$VERSION_CODE"
 
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk "dist/Inshirah-${VERSION_NAME}-debug.apk"
+          cp app/build/outputs/apk/release/app-release.apk "dist/Inshirah-${VERSION_NAME}.apk"
           (
             cd dist
-            sha256sum "Inshirah-${VERSION_NAME}-debug.apk" > SHA256SUMS.txt
+            sha256sum "Inshirah-${VERSION_NAME}.apk" > SHA256SUMS.txt
           )
 
           cat > dist/build-info.txt <<INFO
@@ -72,7 +83,7 @@ jobs:
           Application ID: com.inshirah.app
           Version name: ${VERSION_NAME}
           Version code: ${VERSION_CODE}
-          Build type: debug
+          Build type: release (debug key)
           minSdk: 26 (Android 8.0)
           targetSdk: 36
           compileSdk: 37.2 (minorApiLevel=2)
@@ -96,7 +107,7 @@ jobs:
       - name: Upload APK and checksums
         uses: actions/upload-artifact@v7
         with:
-          name: Inshirah-v0.9.2-debug
+          name: Inshirah-v0.10.0
           path: dist/
           if-no-files-found: error
           retention-days: 14
@@ -118,7 +129,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: inshirah-room-schemas-v0.9.2
+          name: inshirah-room-schemas-v0.10.0
           path: app/schemas/
           if-no-files-found: warn
           retention-days: 30

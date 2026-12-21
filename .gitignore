@@ -9,3 +9,4 @@ captures/
 .cxx/
 dist/
 app/src/main/assets/quran.json
+app/src/main/assets/quran_audio/

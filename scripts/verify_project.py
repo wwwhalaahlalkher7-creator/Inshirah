@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate Inshirah v0.9.4 toolchain, offline Quran audio, Mushaf pages, search, prayer, and compatibility policy."""
+"""Validate Inshirah v0.10.0 toolchain, offline Quran audio, Mushaf pages, search, prayer, and compatibility policy."""
 from __future__ import annotations
 
 import re
@@ -62,8 +62,8 @@ def main() -> int:
     require(re.search(r"\btargetSdk\s*=\s*36\b", app) is not None, "targetSdk must remain 36")
     require('"armeabi-v7a"' in app and '"arm64-v8a"' in app, "ARM32 and ARM64 must both be enabled")
     require('"x86"' not in app and '"x86_64"' not in app, "Intel ABIs are not part of target policy")
-    require("appVersionName=0.9.4" in props and "appVersionCode=19" in props,
-            "The current development release must be v0.9.4 / version code 18")
+    require("appVersionName=0.10.0" in props and "appVersionCode=20" in props,
+            "The current development release must be v0.10.0 / version code 20")
     require('agp = "9.4.1"' in catalog and 'kotlin = "2.5.0"' in catalog,
             "Pinned AGP/Kotlin toolchain changed unexpectedly")
     require('room = "2.8.5"' in catalog and 'datastore = "1.3.0"' in catalog and 'ksp = "2.3.15"' in catalog,
@@ -95,8 +95,7 @@ def main() -> int:
             "Coarse and fine location permissions should be declared")
     require('android.permission.POST_NOTIFICATIONS' in manifest and 'android.permission.SCHEDULE_EXACT_ALARM' in manifest,
             "Notification and exact-alarm permissions must be declared")
-    require('android.permission.INTERNET' in manifest,
-            "Explicit reader catalogue lookup and audio download need the normal Internet permission")
+    require('android.permission.INTERNET" tools:node="remove"' in manifest, "The app must stay offline")
     require('android.permission.FOREGROUND_SERVICE' in manifest and
             'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK' in manifest and
             'android.permission.WAKE_LOCK' in manifest,
@@ -210,14 +209,8 @@ def main() -> int:
             'EXPECTED_AYAH_COUNTS' in quran_verify and 'madani-604' in quran_fetch and
             'previousMushafPage' in quran_loader and 'pageNumbers' in quran_screen,
             "Quran asset loader and build scripts must validate complete text counts and 604-page mapping")
-    require('audio is never streamed' in quran_audio_repository and 'filesDir' in quran_audio_repository and
-            'URL(url)' in quran_audio_repository and 'MediaItem.Builder()' in quran_screen and
-            'Uri.fromFile(file)' in quran_screen and 'track.url' not in quran_screen,
-            "Quran audio must be downloaded on demand and played only from app-private local files")
-    require('aymn' not in quran_audio_repository.lower() or 'أيمن رشدي سويد' in quran_audio_repository,
-            "The first default reciter must remain Ayman Rushdy Swaid")
-    for reader_name in ('أيمن رشدي سويد', 'الزين محمد أحمد', 'عبدالرحمن السديس'):
-        require(reader_name in quran_audio_repository, f"Default reciter missing: {reader_name}")
+    require('android_asset' in quran_audio_repository and 'URL(' not in quran_audio_repository,
+            "Quran audio is bundled at build time")
     app_entry = read("app/src/main/java/com/inshirah/app/app/InshirahApp.kt")
     require("@UnstableApi\n@Composable\nfun InshirahApp()" in app_entry,
             "The app navigation entry point must propagate Media3 UnstableApi to QuranScreen call sites")
@@ -235,9 +228,6 @@ def main() -> int:
             'setMediaButtonPreferences' in quran_playback_service and 'COMMAND_STOP' in quran_playback_service and
             'onTaskRemoved' in quran_playback_service,
             "Background playback must expose system controls and stop cleanly when playback ends")
-    require('اكتشاف قراء إضافيين' in quran_audio_library and 'ابدأ التنزيل' in quran_audio_library and
-            'repository.download(pack)' in quran_audio_library,
-            "Additional reciters must be searched/downloaded only through explicit UI actions")
     require('fun search(' in quran_search and 'fun find(' in quran_search,
             "Quran search must support local verse retrieval and bookmark resolution")
     require('toggleBookmark' in quran_screen and 'putStringSet' in quran_screen and 'putInt("surah"' in quran_screen,
@@ -265,7 +255,7 @@ def main() -> int:
     for token in ("0xFF636363", "0xFF000000", "0xFFA576AD", "0xFFFF7BE1"):
         require(token in palette, f"Approved brand palette token missing: {token}")
 
-    print("Inshirah policy check passed: v0.9.4; offline-only Quran audio downloads/playback; Media3 background session; Madani 604-page Mushaf; first-launch permissions; fixed reminder channels; Quran search/bookmarks; legacy personal data preserved; Adhan prayer engine; live Qibla; minSdk 26; ARM32+ARM64; approved 60/30/10 palette")
+    print("Inshirah policy check passed: v0.10.0; offline imported Quran audio; Media3 background session; Madani 604-page Mushaf; first-launch permissions; fixed reminder channels; Quran search/bookmarks; legacy personal data preserved; Adhan prayer engine; live Qibla; minSdk 26; ARM32+ARM64; approved 60/30/10 palette")
     return 0
 
 

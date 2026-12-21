@@ -1,3 +1,7 @@
+## 0.10.0
+
+- Offline only; Al-Zain khatma imported from ZIP; full adhan from a user file; R8 release build; OGG sounds.
+
 ## 0.9.4 — Media3 opt-in Lint configuration fix
 
 - Configured Android Lint to recognize `androidx.media3.common.util.UnstableApi` as an intentionally opted-in annotation, using the official `UnsafeOptInUsageError` `opt-in` setting.

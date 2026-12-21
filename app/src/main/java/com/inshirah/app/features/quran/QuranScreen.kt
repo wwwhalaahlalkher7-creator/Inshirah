@@ -599,7 +599,7 @@ private fun QuranPlaybackBar(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         if (readers.isEmpty()) {
-            MutedNote("نزّل قارئاً من مكتبة التلاوات في فهرس القرآن لتستمع دون إنترنت.")
+            MutedNote("الصوتيات غير مضمنة في هذه النسخة.")
         } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("القارئ", color = BrandPalette.Muted, fontSize = 11.sp)
@@ -619,11 +619,11 @@ private fun QuranPlaybackBar(
                     onClick = {
                         val activeReader = localReader ?: return@Button
                         val available = activeReader.surahs.sorted().mapNotNull { number ->
-                            val file = repository.audioFile(activeReader.id, number) ?: return@mapNotNull null
+                            val uri = repository.audioUri(activeReader.id, number) ?: return@mapNotNull null
                             val title = allSurahs.getOrNull(number - 1)?.name ?: "سورة $number"
                             MediaItem.Builder()
                                 .setMediaId("${activeReader.id}:$number")
-                                .setUri(android.net.Uri.fromFile(file))
+                                .setUri(uri)
                                 .setMediaMetadata(
                                     MediaMetadata.Builder().setTitle(title).setArtist(activeReader.name).build()
                                 )
@@ -662,7 +662,7 @@ private fun QuranPlaybackBar(
                 }
             }
             if (localReader?.surahs?.contains(surah.number) == false) {
-                MutedNote("هذه السورة غير محفوظة لهذا القارئ. نزّل المصحف أو استكمل تنزيله من الفهرس.")
+                MutedNote("تلاوة هذه السورة غير متوفرة.")
             }
         }
     }

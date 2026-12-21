@@ -216,6 +216,7 @@ class AlarmReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val isPrayer = kind == Kind.PRAYER
+        if (isPrayer && AdhanService.tryStart(context, name)) return
         val title = if (isPrayer) "حان الآن موعد صلاة $name" else name
         val message = if (isPrayer) "حان وقت الصلاة؛ نسأل الله لك القبول." else "حان وقت وردك اليومي من الذكر."
         val notification = NotificationCompat.Builder(context, channelId)
