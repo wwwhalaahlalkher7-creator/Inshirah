@@ -40,6 +40,9 @@ jobs:
       - name: Verify Room data-preserving migration
         run: python3 scripts/verify_room_v2_migration.py
 
+      - name: Fetch Quran text
+        run: python3 scripts/fetch_quran.py
+
       - name: Ensure Gradle Wrapper is available
         run: bash scripts/ensure-gradle-wrapper.sh
 
@@ -75,10 +78,6 @@ jobs:
           Room: 2.8.5 (schema version 2)
           Preferences DataStore: 1.3.0
           Adhan Kotlin: 0.0.7 (MIT)
-          Personal vault: AES-256-GCM via Android Keystore (binary codec v2; v1 compatible)
-          Personal tracking: cycle calendar, editable records, interval-based estimate window
-          Qada history: dated signed balance changes inside encrypted personal vault
-          Personal PIN: optional six-digit HMAC verifier backed by Android Keystore with progressive lockout
           Reminders: per-prayer and per-adhkar toggles, configurable sound/vibration, exact-alarm fallback, time/date/timezone rescheduling
           Adhkar: local references, favorites, preserved daily history
           Tasbih: local custom counters and editable targets
@@ -92,7 +91,7 @@ jobs:
       - name: Upload APK and checksums
         uses: actions/upload-artifact@v7
         with:
-          name: Inshirah-v0.7.0-debug
+          name: Inshirah-v0.7.2-debug
           path: dist/
           if-no-files-found: error
           retention-days: 14
@@ -114,7 +113,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: inshirah-room-schemas-v0.7.0
+          name: inshirah-room-schemas-v0.7.2
           path: app/schemas/
           if-no-files-found: warn
           retention-days: 30

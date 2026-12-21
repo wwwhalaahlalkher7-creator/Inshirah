@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.inshirah.app.domain.prayer.HighLatitudePolicy
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
+import java.util.TimeZone
 
 private val Context.inshirahSettingsDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "inshirah_settings",
@@ -49,7 +51,10 @@ data class PrayerSettings(
     val eveningAdhkarReminderEnabled: Boolean = true,
     val sleepAdhkarReminderEnabled: Boolean = true,
     val notificationSoundEnabled: Boolean = true,
-    val notificationVibrationEnabled: Boolean = true
+    val notificationVibrationEnabled: Boolean = true,
+    val methodAuto: Boolean = true,
+    val locationUpdatedAt: Long = 0L,
+    val locationZone: String = ""
 )
 
 class SettingsRepository(context: Context) {
@@ -71,8 +76,11 @@ class SettingsRepository(context: Context) {
                 longitude = if (hasValidLocation) rawLongitude!! else 0.0,
                 locationConfigured = hasValidLocation,
                 locationName = preferences[LOCATION_NAME].orEmpty(),
-                method = runCatching { Method.valueOf(preferences[METHOD] ?: Method.MWL.name) }
-                    .getOrDefault(Method.MWL),
+                method = preferences[METHOD]?.let { runCatching { Method.valueOf(it) }.getOrNull() }
+                    ?: Method.forZone(TimeZone.getDefault().id),
+                methodAuto = preferences[METHOD] == null,
+                locationUpdatedAt = preferences[LOCATION_UPDATED_AT] ?: 0L,
+                locationZone = preferences[LOCATION_ZONE].orEmpty(),
                 madhab = runCatching { Madhab.valueOf(preferences[MADHAB] ?: Madhab.SHAFI.name) }
                     .getOrDefault(Madhab.SHAFI),
                 highLatitudePolicy = runCatching {
@@ -100,6 +108,8 @@ class SettingsRepository(context: Context) {
             preferences[LATITUDE] = latitude.toFloat()
             preferences[LONGITUDE] = longitude.toFloat()
             preferences[LOCATION_NAME] = name.trim().take(80)
+            preferences[LOCATION_UPDATED_AT] = System.currentTimeMillis()
+            preferences[LOCATION_ZONE] = TimeZone.getDefault().id
         }
     }
 
@@ -113,6 +123,10 @@ class SettingsRepository(context: Context) {
 
     suspend fun updateMethod(method: Method) {
         dataStore.edit { preferences -> preferences[METHOD] = method.name }
+    }
+
+    suspend fun useAutomaticMethod() {
+        dataStore.edit { preferences -> preferences.remove(METHOD) }
     }
 
     suspend fun updateMadhab(madhab: Madhab) {
@@ -144,6 +158,8 @@ class SettingsRepository(context: Context) {
         val LATITUDE = floatPreferencesKey("lat")
         val LONGITUDE = floatPreferencesKey("lon")
         val LOCATION_NAME = stringPreferencesKey("location_name")
+        val LOCATION_UPDATED_AT = longPreferencesKey("location_updated_at")
+        val LOCATION_ZONE = stringPreferencesKey("location_zone")
         val METHOD = stringPreferencesKey("method")
         val MADHAB = stringPreferencesKey("madhab")
         val HIGH_LATITUDE = stringPreferencesKey("high_latitude_policy")

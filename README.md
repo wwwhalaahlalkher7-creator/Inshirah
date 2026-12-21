@@ -79,3 +79,7 @@ See [`docs/BUILDING.md`](docs/BUILDING.md). CI runs unit tests, Android Lint, an
 - Android backup remains disabled to avoid copying sensitive local data into an unencrypted backup.
 - Core features do not require a backend or internet connection. Opening a displayed source reference may launch the browser and therefore may require internet access.
 - If a device has no usable compass sensor, the digital Qibla bearing remains available.
+
+## Quran text
+
+Run `python3 scripts/fetch_quran.py` once before a local build (CI does it automatically). Text: Tanzil.net, CC BY 3.0, verbatim.

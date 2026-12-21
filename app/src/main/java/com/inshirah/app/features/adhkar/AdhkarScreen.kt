@@ -36,6 +36,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,7 +78,7 @@ private const val ADHKAR_TAB = "الأذكار"
 private const val TASBIH_TAB = "التسبيح"
 
 @Composable
-fun AdhkarScreen(modifier: Modifier = Modifier) {
+fun AdhkarScreen(modifier: Modifier = Modifier, favoritesOnly: Boolean = false) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -88,7 +89,7 @@ fun AdhkarScreen(modifier: Modifier = Modifier) {
     val tasbihRepository = remember(context) { TasbihCounterRepository(context) }
 
     var selectedTab by rememberSaveable { mutableStateOf(ADHKAR_TAB) }
-    var selectedCategory by rememberSaveable { mutableStateOf(AdhkarData.categories.first()) }
+    var selectedCategory by rememberSaveable { mutableStateOf(if (favoritesOnly) FAVORITES_CATEGORY else AdhkarData.categoryFor(java.time.LocalTime.now().hour)) }
     var query by rememberSaveable { mutableStateOf("") }
     var today by remember { mutableStateOf(LocalDate.now().toString()) }
     var storageError by remember { mutableStateOf(false) }
@@ -114,9 +115,13 @@ fun AdhkarScreen(modifier: Modifier = Modifier) {
     val history by progressRepository.observeHistory(historyFrom).collectAsState(initial = emptyList())
 
     ScreenPage(modifier.verticalScroll(rememberScrollState())) {
-        ScreenHeading("الأذكار والتسبيح", "وردك اليومي، وعدّادات تحفظ تقدمك على جهازك")
+        if (favoritesOnly) {
+            ScreenHeading("المفضلة", "أذكارك المحفوظة")
+        } else {
+            ScreenHeading("الأذكار والتسبيح", "اضغط على البطاقة للعدّ؛ المكتمل ينتقل إلى الأسفل")
+        }
 
-        Row(
+        if (!favoritesOnly) Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -135,6 +140,7 @@ fun AdhkarScreen(modifier: Modifier = Modifier) {
         }
 
         AnimatedContent(targetState = selectedTab, label = "adhkar-tabs") { tab ->
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             when (tab) {
                 ADHKAR_TAB -> AdhkarContent(
                     selectedCategory = selectedCategory,
@@ -217,6 +223,7 @@ fun AdhkarScreen(modifier: Modifier = Modifier) {
                     }
                 )
             }
+            }
         }
 
         if (storageError) {
@@ -270,11 +277,11 @@ private fun AdhkarContent(
         colors = searchFieldColors()
     )
 
-    Row(
+    if (selectedCategory != FAVORITES_CATEGORY) Row(
         Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        (AdhkarData.categories + FAVORITES_CATEGORY).forEach { category ->
+        AdhkarData.categories.forEach { category ->
             FilterChip(
                 selected = selectedCategory == category,
                 onClick = { onCategorySelected(category) },
@@ -315,10 +322,14 @@ private fun AdhkarContent(
         }
     }
 
-    visibleAdhkar.forEachIndexed { index, zikr ->
+    visibleAdhkar.sortedBy { (counts[it.id] ?: 0) >= it.count }.forEachIndexed { index, zikr -> key(zikr.id) {
         val completed = (counts[zikr.id] ?: 0).coerceIn(0, zikr.count)
         val remaining = (zikr.count - completed).coerceAtLeast(0)
-        DarkCard(modifier = Modifier.animateContentSize(), delayMs = index.coerceAtMost(5) * 45) {
+        DarkCard(
+            modifier = Modifier.animateContentSize(),
+            delayMs = index.coerceAtMost(5) * 45,
+            onClick = if (remaining > 0) ({ onIncrement(zikr) }) else null
+        ) {
             Column(
                 Modifier.fillMaxWidth().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -391,7 +402,9 @@ private fun AdhkarContent(
         }
     }
 
-    DarkCard {
+    }
+
+    if (selectedCategory != FAVORITES_CATEGORY) DarkCard {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionTitle("سجل وردك", "آخر 7 أيام")
             if (history.isEmpty()) {
@@ -414,7 +427,7 @@ private fun AdhkarContent(
             }
         }
     }
-    MutedNote("المحتوى المعروض هو المجموعة الحالية التي تمت إضافة مراجعها. التوسعة تخضع لمراجعة النص والعدد والمصدر قبل النشر.")
+    MutedNote("يظهر مع كل ذكر مصدره. «العدد للتنظيم» يعني أنه ليس عدداً تعبدياً ملزماً.")
 }
 
 @Composable

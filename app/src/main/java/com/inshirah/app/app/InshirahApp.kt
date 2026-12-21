@@ -1,5 +1,25 @@
 package com.inshirah.app.app
 
+import android.Manifest
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.inshirah.app.core.location.LocationSync
+import com.inshirah.app.features.quran.QuranScreen
+import com.inshirah.app.features.settings.SettingsScreen
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -43,28 +63,62 @@ import com.inshirah.app.core.designsystem.BrandIcons
 import com.inshirah.app.core.designsystem.BrandPalette
 import com.inshirah.app.features.adhkar.AdhkarScreen
 import com.inshirah.app.features.home.HomeScreen
-import com.inshirah.app.features.personal.PersonalScreen
 import com.inshirah.app.features.prayer.PrayerScreen
 import com.inshirah.app.features.search.AssistantScreen
 
 private data class AppDestination(val label: String, val icon: ImageVector)
 
+private const val SETTINGS = 5
+private const val FAVORITES = 6
+
 private val destinations = listOf(
     AppDestination("الرئيسية", Icons.Filled.Home),
     AppDestination("الصلاة", BrandIcons.QiblaArrow),
     AppDestination("الأذكار", Icons.Filled.Star),
-    AppDestination("لكِ", Icons.Filled.Favorite),
+    AppDestination("القرآن", Icons.Filled.List),
     AppDestination("اسأل", Icons.Filled.Search)
+)
+
+// Add future side-menu pages here.
+private val drawerEntries = listOf(
+    SETTINGS to AppDestination("الإعدادات", Icons.Filled.Settings),
+    FAVORITES to AppDestination("المفضلة", Icons.Filled.Star)
 )
 
 @Composable
 fun InshirahApp() {
     var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
     val holder = rememberSaveableStateHolder()
+    val drawer = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
     BackHandler(enabled = selectedIndex != 0) { selectedIndex = 0 }
+    AutoLocation()
+    ModalNavigationDrawer(
+        drawerState = drawer,
+        gesturesEnabled = drawer.isOpen,
+        drawerContent = {
+            ModalDrawerSheet(drawerContainerColor = BrandPalette.Black) {
+                Text("إنشراح", color = BrandPalette.GradientEnd, fontSize = 24.sp, modifier = Modifier.padding(24.dp))
+                drawerEntries.forEach { (index, entry) ->
+                    NavigationDrawerItem(
+                        label = { Text(entry.label) },
+                        icon = { Icon(entry.icon, contentDescription = null) },
+                        selected = selectedIndex == index,
+                        onClick = { selectedIndex = index; scope.launch { drawer.close() } },
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    )
+                }
+            }
+        }
+    ) {
+    // Declared inside the drawer so Back closes an open drawer first.
+    BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
     Scaffold(
             containerColor = BrandPalette.Gray,
-            topBar = { BrandTopBar(currentTitle = destinations[selectedIndex].label) },
+            topBar = {
+                val title = destinations.getOrNull(selectedIndex)?.label ?: drawerEntries.first { it.first == selectedIndex }.second.label
+                BrandTopBar(currentTitle = title) { scope.launch { drawer.open() } }
+            },
             bottomBar = {
                 NavigationBar(containerColor = BrandPalette.Black) {
                     destinations.forEachIndexed { index, destination ->
@@ -108,18 +162,47 @@ fun InshirahApp() {
                 label = "screens"
             ) { page ->
                 holder.SaveableStateProvider(page) { when (page) {
-                    0 -> HomeScreen(modifier) { selectedIndex = 1 }
+                    0 -> HomeScreen(modifier, onOpenPrayer = { selectedIndex = 1 }, onOpenAdhkar = { selectedIndex = 2 })
                     1 -> PrayerScreen(modifier)
                     2 -> AdhkarScreen(modifier)
-                    3 -> PersonalScreen(modifier)
+                    3 -> QuranScreen(modifier)
+                    SETTINGS -> SettingsScreen(modifier)
+                    FAVORITES -> AdhkarScreen(modifier, favoritesOnly = true)
                     else -> AssistantScreen(modifier)
                 } }
             }
         }
+    }
+}
+
+/** Asks for approximate location once at first launch, then refreshes quietly on each resume. */
+@Composable
+private fun AutoLocation() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val day = 24 * 60 * 60 * 1000L
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        scope.launch { LocationSync.refresh(context, day) }
+    }
+    var asked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!asked && !LocationSync.hasPermission(context)) {
+            asked = true
+            launcher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+    }
+    val lifecycle = (context as? ComponentActivity)?.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) scope.launch { LocationSync.refresh(context, day) }
+        }
+        lifecycle?.addObserver(observer)
+        onDispose { lifecycle?.removeObserver(observer) }
+    }
 }
 
 @Composable
-private fun BrandTopBar(currentTitle: String) {
+private fun BrandTopBar(currentTitle: String, onMenu: () -> Unit) {
     // The logo turns once when the section changes, instead of pulsing forever.
     val turn = remember { Animatable(0f) }
     LaunchedEffect(currentTitle) {
@@ -132,7 +215,10 @@ private fun BrandTopBar(currentTitle: String) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column {
+            IconButton(onClick = onMenu) {
+                Icon(Icons.Filled.Menu, contentDescription = "القائمة", tint = BrandPalette.White)
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                 Text("إنشراح", color = BrandPalette.White, fontSize = 22.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 AnimatedContent(
                     currentTitle,

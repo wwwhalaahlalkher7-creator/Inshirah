@@ -183,6 +183,11 @@ class AlarmReceiver : BroadcastReceiver() {
                 }
                 // For an alarm, boot, package replacement, time/date change, timezone change,
                 // or exact-alarm permission grant: compute again from the current local clock.
+                if (intent.action == Intent.ACTION_TIMEZONE_CHANGED && settings.locationConfigured &&
+                    settings.locationZone != java.util.TimeZone.getDefault().id
+                ) {
+                    postTravelNotice(appContext, settings)
+                }
                 Alarms.scheduleNextAndAwait(appContext)
             } catch (error: Exception) {
                 Log.w("InshirahAlarms", "Reminder receiver could not complete its work.", error)
@@ -190,6 +195,25 @@ class AlarmReceiver : BroadcastReceiver() {
                 pendingResult.finish()
             }
         }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun postTravelNotice(context: Context, settings: PrayerSettings) {
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return
+        val channel = Alarms.ensureChannel(context, context.getSystemService(NotificationManager::class.java), Kind.PRAYER, settings)
+        val open = PendingIntent.getActivity(
+            context, OPEN_APP_REQUEST_CODE, Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, channel)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("يبدو أنك انتقلت إلى مكان جديد")
+            .setContentText("افتح إنشراح لتحديث المواقيت والقبلة.")
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        runCatching { manager.notify(7001, notification) }
     }
 
     @SuppressLint("MissingPermission")

@@ -42,6 +42,7 @@ import com.inshirah.app.core.designsystem.MutedNote
 import com.inshirah.app.core.designsystem.ScreenHeading
 import com.inshirah.app.core.designsystem.ScreenPage
 import com.inshirah.app.core.designsystem.SectionTitle
+import com.inshirah.app.data.content.AdhkarData
 import com.inshirah.app.data.preferences.PrayerSettings
 import com.inshirah.app.data.preferences.SettingsRepository
 import com.inshirah.app.domain.schedule.Kind
@@ -56,7 +57,7 @@ private fun formatClock(millis: Long) = SimpleDateFormat("hh:mm a", arabicLocale
 private fun formatToday() = SimpleDateFormat("EEEE، d MMMM yyyy", arabicLocale).format(Date())
 
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier, onOpenPrayer: () -> Unit = {}) {
+fun HomeScreen(modifier: Modifier = Modifier, onOpenPrayer: () -> Unit = {}, onOpenAdhkar: () -> Unit = {}) {
     val context = LocalContext.current
     val settingsRepository = remember(context) { SettingsRepository(context) }
     val settings by settingsRepository.settings.collectAsState(initial = PrayerSettings())
@@ -99,6 +100,9 @@ fun HomeScreen(modifier: Modifier = Modifier, onOpenPrayer: () -> Unit = {}) {
                 }
             }
         }
+
+        val wird = AdhkarData.categoryFor(java.time.LocalTime.now().hour)
+        GradientActionButton(text = "ابدأ أذكار $wird", onClick = onOpenAdhkar, modifier = Modifier.fillMaxWidth())
 
         DarkCard(delayMs = 90) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

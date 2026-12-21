@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.2 — Less effort, Quran, side menu
+
+- Removed the personal ("لكِ") section; previously stored encrypted records are left untouched.
+- Automatic approximate location (cached fix, fresh fix only when needed); manual entry removed.
+- Calculation method follows the time zone unless chosen by the user.
+- Qibla compass pulses and changes color when aligned.
+- Fixed overlapping adhkar layout; time-based wird, tap card to count, more adhkar.
+- Added Quran reader with resume, and a side menu with settings and favorites.
+
 ## 0.7.1 — Build fixes and visual/audio refresh
 
 - Fixed two Kotlin compile errors (notification channel setup location, missing return in PIN verification).

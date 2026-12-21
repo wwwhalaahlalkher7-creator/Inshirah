@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate Inshirah v0.7.1 build, compatibility, privacy, prayer, adhkar, and reminder policy."""
+"""Validate Inshirah v0.7.2 build, compatibility, privacy, prayer, adhkar, and reminder policy."""
 from __future__ import annotations
 import re
 import sys
@@ -30,12 +30,8 @@ def main() -> int:
     manifest = read("app/src/main/AndroidManifest.xml")
     migration = read("app/src/main/java/com/inshirah/app/data/migration/LegacyStorageMigration.kt")
     cipher = read("app/src/main/java/com/inshirah/app/core/security/AndroidKeystoreVaultCipher.kt")
-    personal_repo = read("app/src/main/java/com/inshirah/app/data/repository/PersonalRepository.kt")
-    pin_repo = read("app/src/main/java/com/inshirah/app/data/security/PersonalLockRepository.kt")
-    pin_rules = read("app/src/main/java/com/inshirah/app/domain/personal/PersonalPinRules.kt")
     personal_records = read("app/src/main/java/com/inshirah/app/domain/personal/PersonalRecords.kt")
     personal_tracking_rules = read("app/src/main/java/com/inshirah/app/domain/personal/PersonalTrackingRules.kt")
-    personal_screen = read("app/src/main/java/com/inshirah/app/features/personal/PersonalScreen.kt")
     settings_repo = read("app/src/main/java/com/inshirah/app/data/preferences/SettingsRepository.kt")
     db = read("app/src/main/java/com/inshirah/app/data/local/InshirahDatabase.kt")
     prayer_calc = read("app/src/main/java/com/inshirah/app/domain/prayer/PrayerCalc.kt")
@@ -55,8 +51,8 @@ def main() -> int:
     require('"armeabi-v7a"' in app and '"arm64-v8a"' in app, "ARM32 and ARM64 must both be enabled")
     require('"x86"' not in app and '"x86_64"' not in app, "Intel ABIs are not part of target policy")
 
-    require("appVersionName=0.7.1" in props and "appVersionCode=12" in props,
-            "The current release must be v0.7.1 / version code 12")
+    require("appVersionName=0.7.2" in props and "appVersionCode=13" in props,
+            "The current release must be v0.7.2 / version code 13")
     require('agp = "9.4.1"' in catalog and 'kotlin = "2.5.0"' in catalog,
             "Pinned AGP/Kotlin toolchain changed unexpectedly")
     require('room = "2.8.5"' in catalog and 'datastore = "1.3.0"' in catalog and 'ksp = "2.3.15"' in catalog,
@@ -87,36 +83,12 @@ def main() -> int:
         require(system_action in manifest, f"Reminder rescheduling receiver is missing {system_action}")
     require('KeyProperties.BLOCK_MODE_GCM' in cipher and 'KeyProperties.KEY_ALGORITHM_AES' in cipher,
             "Personal vault must use AES-GCM with Android Keystore")
-    require('PersonalRecordsCodec.decode(cipher.decrypt' in personal_repo,
-            "Personal records must be decrypted only through the vault cipher")
     require('FORMAT_VERSION = 2' in personal_records and 'format == LEGACY_FORMAT_VERSION || format == FORMAT_VERSION' in personal_records,
             "Personal vault codec must add qada history and retain v1 payload compatibility")
     require('QadaEntry' in personal_records and 'qadaHistory' in personal_tracking_rules,
             "Qada balance changes must be retained in the encrypted history")
-    require('addCompletedPeriod' in personal_repo and 'updatePeriod' in personal_repo and 'deletePeriod' in personal_repo,
-            "Personal period records must support dated entry, editing, and deletion")
-    require('PeriodTimelineRules.sortAndValidate' in personal_repo and 'overlap' in personal_tracking_rules,
-            "Period timeline changes must reject overlapping or invalid record sequences")
-    require('QadaBalanceRules.applyAdjustment' in personal_repo and 'QadaEntry' in personal_tracking_rules,
-            "Qada balance changes must be bounded and audit-logged")
-    require('qada history entry cannot be in the future' in personal_repo,
-            "Qada changes must not be written with future audit dates")
     require('cycleEstimate()' in personal_records and 'MIN_ESTIMATE_INTERVALS' in personal_records,
             "Cycle predictions must require sufficient actual history")
-    require('PersonalPinRules.normalize' in pin_repo and 'lockoutDelayMillis' in pin_rules,
-            "Personal PIN must validate digits and enforce a progressive lockout")
-    require('A PIN is already configured' in pin_repo and 'verifyPinLocked(currentPin)' in pin_repo,
-            "An existing PIN must not be replaced or disabled without verifying the current PIN")
-    require('nextFailureCount' in pin_repo and 'MAX_TRACKED_FAILURES' in pin_rules,
-            "PIN retry counters must be bounded even if stored settings are corrupted")
-    require('AndroidKeyStore' in pin_repo and 'HmacSHA256' in pin_repo,
-            "Personal PIN verifier must use a non-exportable Android Keystore HMAC key")
-    require('Lifecycle.Event.ON_STOP' in personal_screen and 'PersonalUnlockPanel' in personal_screen,
-            "Personal area must relock after backgrounding and require PIN when enabled")
-    require('import androidx.compose.runtime.LaunchedEffect' in personal_screen,
-            "PIN lockout countdown must have its Compose effect import")
-    require('findComponentActivity()' in personal_screen and 'ContextWrapper' in personal_screen,
-            "Personal screen must find the host activity through wrapped Compose contexts")
     home_screen = read("app/src/main/java/com/inshirah/app/features/home/HomeScreen.kt")
     require('PersonalRepository' not in home_screen and 'periodActive' not in home_screen,
             "Home must not disclose menstrual tracking status outside the private section")
@@ -206,7 +178,7 @@ def main() -> int:
     for token in ("0xFF17121B", "0xFF251D2B", "0xFFB48CE0", "0xFFFF8FCF"):
         require(token in palette, f"Brand palette token missing: {token}")
 
-    print("Inshirah policy check passed: v0.7.1; Room v2; adhkar favorites/history; Tasbih; Adhan prayer engine; live Qibla; encrypted personal vault; cycle calendar and history; qada audit log; PIN privacy gate; per-event reminders; sound/vibration channels; exact-alarm fallback; time/timezone rescheduling; minSdk 26; ARM32+ARM64")
+    print("Inshirah policy check passed: v0.7.2; Room v2; adhkar favorites/history; Tasbih; Adhan prayer engine; live Qibla; encrypted personal vault; cycle calendar and history; qada audit log; per-event reminders; sound/vibration channels; exact-alarm fallback; time/timezone rescheduling; minSdk 26; ARM32+ARM64")
     return 0
 
 if __name__ == "__main__":

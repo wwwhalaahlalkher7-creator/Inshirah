@@ -8,3 +8,4 @@ captures/
 .externalNativeBuild/
 .cxx/
 dist/
+app/src/main/assets/quran.json

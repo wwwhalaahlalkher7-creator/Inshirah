@@ -16,7 +16,23 @@ enum class Method(val label: String, internal val adhanMethod: AdhanCalculationM
     KUWAIT("الكويت", AdhanCalculationMethod.KUWAIT),
     QATAR("قطر", AdhanCalculationMethod.QATAR),
     SINGAPORE("سنغافورة", AdhanCalculationMethod.SINGAPORE),
-    TURKEY("تركيا - ديانت", AdhanCalculationMethod.TURKEY)
+    TURKEY("تركيا - ديانت", AdhanCalculationMethod.TURKEY);
+
+    companion object {
+        /** Sensible default from the phone's time zone; the user can override it in settings. */
+        fun forZone(zone: String): Method = when {
+            zone in setOf("Asia/Riyadh", "Asia/Aden") -> UMM_AL_QURA
+            zone in setOf("Africa/Cairo", "Africa/Khartoum", "Africa/Tripoli", "Asia/Damascus", "Asia/Beirut") -> EGYPT
+            zone in setOf("Asia/Dubai", "Asia/Muscat") -> DUBAI
+            zone == "Asia/Kuwait" -> KUWAIT
+            zone in setOf("Asia/Qatar", "Asia/Bahrain") -> QATAR
+            zone in setOf("Asia/Karachi", "Asia/Kolkata", "Asia/Dhaka", "Asia/Kabul") -> KARACHI
+            zone in setOf("Asia/Singapore", "Asia/Kuala_Lumpur", "Asia/Jakarta") -> SINGAPORE
+            zone == "Europe/Istanbul" -> TURKEY
+            zone.startsWith("America/") -> NORTH_AMERICA
+            else -> MWL
+        }
+    }
 }
 
 enum class Madhab(val label: String, internal val adhanMadhab: AdhanMadhab) {

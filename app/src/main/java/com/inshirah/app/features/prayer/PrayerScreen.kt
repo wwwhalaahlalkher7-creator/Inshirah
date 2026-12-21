@@ -1,6 +1,19 @@
 package com.inshirah.app.features.prayer
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.inshirah.app.core.location.LocationSync
 import android.app.Activity
 import android.content.Context
 import android.hardware.Sensor
@@ -14,7 +27,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,12 +38,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,8 +58,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -69,12 +73,8 @@ import com.inshirah.app.core.designsystem.MutedNote
 import com.inshirah.app.core.designsystem.ScreenHeading
 import com.inshirah.app.core.designsystem.ScreenPage
 import com.inshirah.app.core.designsystem.SectionTitle
-import com.inshirah.app.core.location.CurrentLocationProvider
 import com.inshirah.app.data.preferences.PrayerSettings
 import com.inshirah.app.data.preferences.SettingsRepository
-import com.inshirah.app.domain.prayer.HighLatitudePolicy
-import com.inshirah.app.domain.prayer.Madhab
-import com.inshirah.app.domain.prayer.Method
 import com.inshirah.app.domain.prayer.PrayerCalc
 import com.inshirah.app.domain.schedule.Kind
 import com.inshirah.app.domain.schedule.Schedule
@@ -96,7 +96,6 @@ fun PrayerScreen(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     var locationBusy by remember { mutableStateOf(false) }
     var locationMessage by remember { mutableStateOf("") }
-    var showManualDialog by remember { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     LaunchedEffect(Unit) {
@@ -106,31 +105,17 @@ fun PrayerScreen(modifier: Modifier = Modifier) {
         }
     }
 
+    var granted by remember { mutableStateOf(LocationSync.hasPermission(context)) }
     val locationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
-        val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+    ) { granted = LocationSync.hasPermission(context) }
+
+    // Opening this screen (compass) asks for a fresh fix if the saved one is over an hour old.
+    LaunchedEffect(granted) {
         if (granted) {
-            scope.launch {
-                locationBusy = true
-                try {
-                    val location = CurrentLocationProvider.getCurrent(context)
-                    if (location != null) {
-                        repository.updateLocation(location.latitude, location.longitude, "الموقع الحالي")
-                        Alarms.scheduleNext(context)
-                        locationMessage = "تم تحديث موقعك بقراءة جديدة من الجهاز."
-                    } else {
-                        locationMessage = "لم يتمكن الهاتف من الحصول على قراءة حديثة. تحقق من تشغيل خدمات الموقع أو أدخل الإحداثيات يدوياً."
-                    }
-                } catch (_: Exception) {
-                    locationMessage = "تعذّر حفظ الموقع. يمكنك إدخاله يدوياً."
-                } finally {
-                    locationBusy = false
-                }
-            }
-        } else {
-            locationMessage = "لم تمنح إذن الموقع. يمكنك إدخال موقعك يدوياً دون إنترنت."
+            locationBusy = true
+            LocationSync.refresh(context, 60 * 60 * 1000L)
+            locationBusy = false
         }
     }
 
@@ -144,34 +129,27 @@ fun PrayerScreen(modifier: Modifier = Modifier) {
     ScreenPage(modifier.verticalScroll(rememberScrollState())) {
         ScreenHeading("الصلاة والقبلة", "مواقيت محلية دقيقة وبوصلة تعمل دون اتصال")
 
-        DarkCard {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionTitle("موقعك", settings.locationName.ifBlank { if (settings.locationConfigured) "موقع محفوظ" else "لم يتم تحديد الموقع" })
-                if (settings.locationConfigured) {
-                    Text("${formatCoordinate(settings.latitude)}, ${formatCoordinate(settings.longitude)}", color = BrandPalette.SoftWhite, fontSize = 13.sp)
-                } else {
-                    MutedNote("لن يعرض إنشراح مواقيت افتراضية قد تكون خاطئة. حدّد موقعك لبدء الحساب.")
-                }
-                GradientActionButton(
-                    text = if (locationBusy) "جارٍ تحديد الموقع…" else "استخدام موقعي الحالي",
-                    onClick = {
-                        locationPermission.launch(arrayOf(
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION
-                        ))
-                    }
-                )
-                TextButton(onClick = { showManualDialog = true }) { Text("إدخال الموقع يدوياً", color = BrandPalette.GradientEnd) }
-                if (settings.locationConfigured) {
-                    TextButton(onClick = {
-                        scope.launch {
-                            repository.clearLocation()
-                            Alarms.scheduleNext(context)
-                            locationMessage = "تم حذف الموقع المحفوظ من الجهاز."
+        if (!granted || !settings.locationConfigured) {
+            DarkCard {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionTitle("موقعك")
+                    MutedNote(
+                        if (locationBusy) "جارٍ تحديد موقعك…"
+                        else "نحتاج موقعك التقريبي لحساب المواقيت والقبلة. يبقى على جهازك. تأكد من تشغيل خدمة الموقع."
+                    )
+                    GradientActionButton(text = "تحديد موقعي", onClick = {
+                        if (LocationSync.hasPermission(context)) {
+                            scope.launch { LocationSync.refresh(context, 0L, force = true) }
+                        } else {
+                            locationPermission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION))
                         }
-                    }) { Text("حذف الموقع المحفوظ", color = BrandPalette.Muted) }
+                    })
+                    if (!granted) TextButton(onClick = {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                        )
+                    }) { Text("فتح إذن الموقع من إعدادات الهاتف", color = BrandPalette.GradientEnd) }
                 }
-                if (locationMessage.isNotBlank()) MutedNote(locationMessage)
             }
         }
 
@@ -208,138 +186,7 @@ fun PrayerScreen(modifier: Modifier = Modifier) {
             }
         }
 
-        DarkCard {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SectionTitle("إعدادات الحساب")
-                SettingDropdown(
-                    title = "طريقة حساب المواقيت",
-                    selected = settings.method.label,
-                    options = Method.values().map { it to it.label },
-                    onSelected = { selected ->
-                        scope.launch { repository.updateMethod(selected); Alarms.scheduleNext(context) }
-                    }
-                )
-                Text("طريقة حساب العصر", color = BrandPalette.SoftWhite, fontSize = 13.sp)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Madhab.values().forEach { madhab ->
-                        FilterChip(
-                            selected = settings.madhab == madhab,
-                            onClick = { scope.launch { repository.updateMadhab(madhab); Alarms.scheduleNext(context) } },
-                            label = { Text(madhab.label) },
-                            colors = chipColors()
-                        )
-                    }
-                }
-                Text("معالجة خطوط العرض المرتفعة", color = BrandPalette.SoftWhite, fontSize = 13.sp)
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    HighLatitudePolicy.values().forEach { policy ->
-                        FilterChip(
-                            selected = settings.highLatitudePolicy == policy,
-                            onClick = { scope.launch { repository.updateHighLatitudePolicy(policy); Alarms.scheduleNext(context) } },
-                            label = { Text(policy.label) },
-                            colors = chipColors()
-                        )
-                    }
-                }
-                MutedNote("يعرض إنشراح الأوقات حسب المنطقة الزمنية المضبوطة على الهاتف؛ اتركها تلقائية لتطابق موقعك. وقد تختلف النتائج دقائق عن التقويم المحلي، خصوصاً أم القرى في رمضان حيث قد تعتمد الجهات الرسمية تعديلاً إضافياً للعشاء.")
-            }
-        }
-
-        NotificationSettingsCard(settings = settings, repository = repository)
     }
-
-    if (showManualDialog) {
-        ManualLocationDialog(
-            initialName = settings.locationName,
-            initialLatitude = if (settings.locationConfigured) settings.latitude.toString() else "",
-            initialLongitude = if (settings.locationConfigured) settings.longitude.toString() else "",
-            onDismiss = { showManualDialog = false },
-            onSave = { name, latitude, longitude ->
-                scope.launch {
-                    repository.updateLocation(latitude, longitude, name)
-                    Alarms.scheduleNext(context)
-                    locationMessage = "تم حفظ الموقع محلياً."
-                    showManualDialog = false
-                }
-            }
-        )
-    }
-}
-
-@Composable
-private fun chipColors() = FilterChipDefaults.filterChipColors(
-    selectedContainerColor = BrandPalette.SelectedSurface,
-    selectedLabelColor = BrandPalette.GradientEnd,
-    labelColor = BrandPalette.White
-)
-
-@Composable
-private fun SettingDropdown(
-    title: String,
-    selected: String,
-    options: List<Pair<Method, String>>,
-    onSelected: (Method) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, color = BrandPalette.SoftWhite, fontSize = 13.sp)
-        Box {
-            TextButton(onClick = { expanded = true }) { Text(selected, color = BrandPalette.GradientEnd) }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                options.forEach { (value, label) ->
-                    DropdownMenuItem(
-                        text = { Text(label) },
-                        onClick = { expanded = false; onSelected(value) }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ManualLocationDialog(
-    initialName: String,
-    initialLatitude: String,
-    initialLongitude: String,
-    onDismiss: () -> Unit,
-    onSave: (String, Double, Double) -> Unit
-) {
-    var name by remember { mutableStateOf(initialName) }
-    var latitude by remember { mutableStateOf(initialLatitude) }
-    var longitude by remember { mutableStateOf(initialLongitude) }
-    var error by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("إدخال الموقع يدوياً") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("اسم المدينة أو الموقع") }, singleLine = true)
-                OutlinedTextField(
-                    value = latitude, onValueChange = { latitude = it },
-                    label = { Text("خط العرض (Latitude)") }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                )
-                OutlinedTextField(
-                    value = longitude, onValueChange = { longitude = it },
-                    label = { Text("خط الطول (Longitude)") }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                )
-                if (error.isNotBlank()) Text(error, color = BrandPalette.GradientEnd, fontSize = 12.sp)
-                Text("تبقى الإحداثيات على جهازك ولا تُرسل إلى خادم.", color = BrandPalette.Muted, fontSize = 12.sp)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                val lat = latitude.trim().replace(',', '.').toDoubleOrNull()
-                val lon = longitude.trim().replace(',', '.').toDoubleOrNull()
-                if (lat == null || lon == null || !lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0) {
-                    error = "أدخل إحداثيات صحيحة: العرض من -90 إلى 90 والطول من -180 إلى 180."
-                } else onSave(name.trim().ifBlank { "موقع مخصص" }, lat, lon)
-            }) { Text("حفظ", color = BrandPalette.GradientEnd) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } }
-    )
 }
 
 @Composable
@@ -350,11 +197,26 @@ private fun LiveQiblaCompass(bearing: Float, latitude: Double, longitude: Double
     val heading = remember { floatArrayOf(0f) }
     relative?.let { heading[0] += ((it - heading[0]) % 360f + 540f) % 360f - 180f }
     val needle by animateFloatAsState(heading[0], spring(stiffness = Spring.StiffnessLow), label = "qibla")
+    // Hysteresis (enter at 4°, leave at 7°) stops the effect flickering at the edge.
+    val offset = relative?.let { if (it > 180f) 360f - it else it }
+    var aligned by remember { mutableStateOf(false) }
+    LaunchedEffect(offset) {
+        aligned = offset != null && offset <= if (aligned) 7f else 4f
+    }
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(aligned) { if (aligned) haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+    val accent by animateColorAsState(if (aligned) Color(0xFF5EE6A8) else BrandPalette.GradientEnd, tween(450), label = "qibla-color")
+    val wave = rememberInfiniteTransition(label = "qibla-pulse")
+    val phase by wave.animateFloat(0f, 1f, infiniteRepeatable(tween(1300, easing = FastOutSlowInEasing)), label = "phase")
+    val strength by animateFloatAsState(if (aligned) 1f else 0f, tween(450), label = "pulse-strength")
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(230.dp)) {
             Canvas(Modifier.size(220.dp)) {
+                if (strength > 0f) {
+                    drawCircle(accent.copy(alpha = (1f - phase) * 0.45f * strength), radius = size.minDimension / 2f * (1f + 0.2f * phase))
+                }
                 drawCircle(BrandPalette.Black)
-                drawCircle(BrandPalette.GradientStart, style = Stroke(width = 5.dp.toPx()))
+                drawCircle(accent, style = Stroke(width = (5f + 3f * strength).dp.toPx()))
                 drawCircle(BrandPalette.SoftWhite.copy(alpha = 0.35f), radius = size.minDimension * 0.39f, style = Stroke(width = 1.dp.toPx()))
                 val center = this.center
                 for (index in 0 until 36) {
@@ -380,8 +242,13 @@ private fun LiveQiblaCompass(bearing: Float, latitude: Double, longitude: Double
                     androidx.compose.material3.Icon(
                         imageVector = BrandIcons.QiblaArrow,
                         contentDescription = "اتجاه القبلة",
-                        tint = BrandPalette.GradientEnd,
-                        modifier = Modifier.size(58.dp).graphicsLayer { rotationZ = needle }
+                        tint = accent,
+                        modifier = Modifier.size(58.dp).graphicsLayer {
+                            rotationZ = needle
+                            val beat = 1f + 0.12f * strength * kotlin.math.sin(phase * Math.PI).toFloat()
+                            scaleX = beat
+                            scaleY = beat
+                        }
                     )
                     Text("${bearing.roundToInt()}°", color = BrandPalette.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 } else {
@@ -395,6 +262,7 @@ private fun LiveQiblaCompass(bearing: Float, latitude: Double, longitude: Double
             MutedNote("لا يتوفر مستشعر اتجاه مناسب في هذا الجهاز. استخدم الدرجة الرقمية للقبلة.")
         } else {
             Text("اتجاه الجهاز من الشمال الحقيقي: ${azimuth.roundToInt()}°", color = BrandPalette.SoftWhite, fontSize = 13.sp)
+            if (aligned) Text("أنت الآن باتجاه القبلة ✓", color = accent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Text("حرّك الهاتف حتى يشير السهم نحو القبلة. قد تحتاج إلى معايرة البوصلة بتحريك الهاتف على شكل رقم 8.", color = BrandPalette.Muted, fontSize = 12.sp)
         }
         Text("زاوية القبلة من الشمال الحقيقي: ${bearing.roundToInt()}°", color = BrandPalette.GradientEnd, fontWeight = FontWeight.SemiBold)
@@ -515,4 +383,3 @@ private fun rememberDeviceAzimuth(latitude: Double, longitude: Double): Float? {
 }
 
 private fun normalizeDegrees(value: Float): Float = ((value % 360f) + 360f) % 360f
-private fun formatCoordinate(value: Double): String = String.format(Locale.US, "%.5f", value)
