@@ -13,3 +13,9 @@
 - Added build documentation and repository ignore rules.
 
 This is a foundation release. It does not yet represent a production-ready application or a signed release APK.
+
+## 0.1.1 — CI bootstrap permission fix
+
+- Run `scripts/ensure-gradle-wrapper.sh` through `bash` in both GitHub Actions workflows, avoiding reliance on executable file mode.
+- Preserve the executable bit in the source archive for local convenience.
+- Extend `verify_project.py` to guard against reintroducing direct script execution.

@@ -27,6 +27,9 @@ def main() -> int:
     props = read("gradle.properties")
     wrapper = read("gradle/wrapper/gradle-wrapper.properties")
     catalog = read("gradle/libs.versions.toml")
+    ci_workflow = read(".github/workflows/android-ci.yml")
+    build_workflow = read(".github/workflows/build-apk.yml")
+    wrapper_bootstrap = read("scripts/ensure-gradle-wrapper.sh")
 
     require('namespace = "com.inshirah.app"' in app, "Android namespace changed unexpectedly")
     require('applicationId = "com.inshirah.app"' in app, "Application ID changed unexpectedly")
@@ -56,7 +59,21 @@ def main() -> int:
     require('agp = "9.6.0"' in catalog, "Expected Android Gradle Plugin 9.6.0")
     require('kotlin = "2.5.0"' in catalog, "Expected Kotlin 2.5.0")
 
-    print("Inshirah project policy check passed: v0.1.1; minSdk 26; compileSdk 37.0; targetSdk 36; ARM32+ARM64; AGP 9.6.0; Gradle 9.9.4")
+    # Invoke the bootstrap script through bash: Git checkouts or ZIP extraction
+    # may lose the executable bit (Git mode 100644), causing exit code 126.
+    for workflow_name, workflow in (("Android CI", ci_workflow), ("Build APK", build_workflow)):
+        require(
+            "run: bash scripts/ensure-gradle-wrapper.sh" in workflow,
+            f"{workflow_name} must invoke the Wrapper bootstrap script through bash",
+        )
+        require(
+            "run: ./scripts/ensure-gradle-wrapper.sh" not in workflow,
+            f"{workflow_name} must not rely on the bootstrap script executable bit",
+        )
+
+    require("chmod +x gradlew" in wrapper_bootstrap, "Wrapper bootstrap must make gradlew executable")
+
+    print("Inshirah project policy check passed: v0.1.1; minSdk 26; compileSdk 37.0; targetSdk 36; ARM32+ARM64; AGP 9.6.0; Gradle 9.9.4; bash-safe wrapper bootstrap")
     return 0
 
 

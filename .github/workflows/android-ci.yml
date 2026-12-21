@@ -44,7 +44,7 @@ jobs:
         run: python3 scripts/verify_project.py
 
       - name: Ensure Gradle Wrapper is available
-        run: ./scripts/ensure-gradle-wrapper.sh
+        run: bash scripts/ensure-gradle-wrapper.sh
 
       - name: Run unit tests and Android Lint
         run: ./gradlew --no-daemon clean testDebugUnitTest lintDebug assembleDebug

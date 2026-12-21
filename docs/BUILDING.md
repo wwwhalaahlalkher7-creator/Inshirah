@@ -46,7 +46,7 @@ app/build/outputs/apk/debug/app-debug.apk
 
 ## First GitHub Actions run
 
-The original source archive did not contain the Gradle Wrapper JAR or launcher scripts. The workflows install Android SDK package `platforms;android-37.0` and Build Tools `37.0.0`, install Gradle 9.9.4, generate the official Wrapper using Gradle's `wrapper` task, and then build through `./gradlew`. They upload the generated wrapper files as the `inshirah-gradle-wrapper` artifact. Download that artifact and add its files to the repository root so local builds and later CI runs use the same committed wrapper.
+The original source archive did not contain the Gradle Wrapper JAR or launcher scripts. Both workflows call the bootstrap script as `bash scripts/ensure-gradle-wrapper.sh` rather than executing it directly. This is intentional: GitHub checkouts and ZIP-based uploads can record the script as mode `100644`, which otherwise causes `Permission denied` (exit code 126). The script is also marked executable for local convenience. The workflows install Android SDK package `platforms;android-37.0` and Build Tools `37.0.0`, install Gradle 9.9.4, generate the official Wrapper using Gradle's `wrapper` task, and then build through `./gradlew`. They upload the generated wrapper files as the `inshirah-gradle-wrapper` artifact. Download that artifact and add its files to the repository root so local builds and later CI runs use the same committed wrapper.
 
 ## GitHub Actions workflows
 
