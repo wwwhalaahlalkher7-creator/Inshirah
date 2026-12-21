@@ -1,0 +1,45 @@
+name: Prepare Khatma (run once)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  khatma:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends aria2 ffmpeg
+
+      - name: Restore partial downloads
+        uses: actions/cache/restore@v4
+        with:
+          path: khatma-raw
+          key: khatma-raw-${{ github.run_id }}
+          restore-keys: khatma-raw-
+
+      - name: Download and encode
+        timeout-minutes: 320
+        run: bash scripts/fetch_khatma.sh
+
+      - name: Save downloads
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: khatma-raw
+          key: khatma-raw-${{ github.run_id }}
+
+      - name: Publish to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view khatma-alzain >/dev/null 2>&1 ||
+            gh release create khatma-alzain --title "Khatma Al-Zain" --notes "Opus audio used by the APK build" --latest=false
+          gh release upload khatma-alzain khatma-alzain.zip --clobber

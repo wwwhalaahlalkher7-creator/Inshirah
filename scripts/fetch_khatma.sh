@@ -1,25 +1,32 @@
 #!/usr/bin/env bash
-# Downloads Al-Zain's khatma and re-encodes it to Opus inside app assets.
+# Builds khatma-alzain.zip (114 Opus files). Run once; finished downloads are kept in khatma-raw/.
 set -euo pipefail
-export SRC="https://archive.org/download/Alzain-Mohammad-Ahmad"
-export OUT="app/src/main/assets/quran_audio/alzain"
+SRC="https://archive.org/download/Alzain-Mohammad-Ahmad"
 export BITRATE="${BITRATE:-16k}"
-mkdir -p "$OUT"
+mkdir -p khatma-raw khatma-opus
 
-one() {
-  set -euo pipefail
-  [ -s "$OUT/$1.opus" ] && { echo "surah $1: cached"; return 0; }
-  echo "surah $1: downloading"
-  local tmp; tmp=$(mktemp -d)
-  curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 --speed-limit 20000 --speed-time 45 --max-time 600 -o "$tmp/in.mp3" "$SRC/$1.mp3"
-  ffmpeg -nostdin -v error -i "$tmp/in.mp3" -vn -ac 1 -c:a libopus -b:a "$BITRATE" -application voip "$tmp/out.opus"
-  mv "$tmp/out.opus" "$OUT/$1.opus"
-  rm -rf "$tmp"
-  echo "surah $1: done"
+for n in $(seq -f '%03g' 1 114); do
+  # A file with an .aria2 control file next to it is only partially downloaded.
+  if [ ! -s "khatma-raw/$n.ogg" ] || [ -e "khatma-raw/$n.ogg.aria2" ]; then
+    printf '%s/%s.ogg\n out=%s.ogg\n' "$SRC" "$n" "$n"
+  fi
+done > khatma-urls.txt
+
+if [ -s khatma-urls.txt ]; then
+  aria2c -i khatma-urls.txt -d khatma-raw -c -j 3 -x 4 -s 4 -k 1M \
+    --lowest-speed-limit=10K --max-tries=10 --retry-wait=10 --connect-timeout=30 \
+    --allow-overwrite=true --auto-file-renaming=false --summary-interval=60 --console-log-level=warn
+fi
+
+encode() {
+  ffmpeg -nostdin -y -v error -i "$1" -vn -ac 1 -c:a libopus -b:a "$BITRATE" -application voip \
+    "khatma-opus/$(basename "${1%.ogg}").opus"
 }
-export -f one
+export -f encode
+printf '%s\n' khatma-raw/*.ogg | xargs -P "$(nproc)" -I{} bash -c 'encode {}'
 
-seq -f '%03g' 1 114 | xargs -P 6 -I{} bash -c 'one {}'
-count=$(find "$OUT" -name '*.opus' -size +1k | wc -l)
+count=$(find khatma-opus -name '*.opus' -size +1k | wc -l)
 [ "$count" -eq 114 ] || { echo "Expected 114 surahs, got $count" >&2; exit 1; }
-du -sh "$OUT"
+rm -f khatma-alzain.zip
+(cd khatma-opus && zip -q -0 ../khatma-alzain.zip *.opus)
+du -h khatma-alzain.zip
