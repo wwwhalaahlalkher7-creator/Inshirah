@@ -96,69 +96,54 @@ object Alarms {
         existing.cancel()
     }
 
-    /** Creates all channel variants early so users can tune each category in Android settings. */
+    /** Creates fixed local reminder channels. Sound choices are no longer exposed in-app. */
     fun ensureNotificationChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val appContext = context.applicationContext
         val manager = appContext.getSystemService(NotificationManager::class.java)
-        // Remove the 0.7.0 channels that used the default ringtone.
-        listOf("prayer", "adhkar").forEach { c ->
-            listOf("vibrate", "still").forEach { v -> manager.deleteNotificationChannel("inshirah_${c}_sound_$v") }
-        }
-        listOf(Kind.PRAYER, Kind.ADHKAR).forEach { kind ->
-            listOf(false, true).forEach { sound ->
-                listOf(false, true).forEach { vibration ->
-                    ensureChannel(
-                        appContext,
-                        manager,
-                        kind,
-                        PrayerSettings(
-                            notificationSoundEnabled = sound,
-                            notificationVibrationEnabled = vibration
-                        )
-                    )
+
+        // Remove the legacy preference-combination channels created by older releases.
+        listOf("prayer", "adhkar").forEach { category ->
+            listOf("chime", "silent").forEach { sound ->
+                listOf("vibrate", "still").forEach { vibration ->
+                    manager.deleteNotificationChannel("inshirah_${category}_${sound}_${vibration}")
                 }
             }
         }
+        ensureChannel(appContext, manager, Kind.PRAYER)
+        ensureChannel(appContext, manager, Kind.ADHKAR)
     }
 
     internal fun ensureChannel(
         context: Context,
         manager: NotificationManager,
-        kind: Kind,
-        settings: PrayerSettings
+        kind: Kind
     ): String {
-        val sound = settings.notificationSoundEnabled
-        val vibration = settings.notificationVibrationEnabled
-        val category = if (kind == Kind.PRAYER) "prayer" else "adhkar"
-        val soundPart = if (sound) "chime" else "silent"
-        val vibrationPart = if (vibration) "vibrate" else "still"
-        val channelId = "inshirah_${category}_${soundPart}_${vibrationPart}"
-
+        val isPrayer = kind == Kind.PRAYER
+        val category = if (isPrayer) "prayer_adhan" else "adhkar_notice"
+        val channelId = "inshirah_${category}_v1"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(channelId) == null) {
-            val title = if (kind == Kind.PRAYER) "تنبيهات الصلاة" else "تنبيهات الأذكار"
-            val channel = NotificationChannel(channelId, "$title • ${channelDescription(sound, vibration)}", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = if (kind == Kind.PRAYER) "تذكيرات مواقيت الصلوات حسب إعداداتك." else "تذكيرات الأذكار اليومية حسب إعداداتك."
+            val title = if (isPrayer) "مواقيت الصلاة" else "تذكيرات الأذكار"
+            val channel = NotificationChannel(channelId, title, NotificationManager.IMPORTANCE_HIGH).apply {
+                description = if (isPrayer) {
+                    // Replace the bundled fallback with a rights-cleared Haram Adhan asset when available.
+                    "تنبيهات مواقيت الصلاة بصوت إنشراح الافتراضي."
+                } else {
+                    "تنبيهات الأذكار اليومية بصوت تنبيه هادئ."
+                }
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
-                enableVibration(vibration)
-                if (vibration) vibrationPattern = longArrayOf(0L, 220L, 100L, 220L)
+                enableVibration(true)
+                vibrationPattern = if (isPrayer) longArrayOf(0L, 320L, 120L, 320L) else longArrayOf(0L, 140L)
                 val audioAttributes = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setUsage(if (isPrayer) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build()
-                val soundUri = if (sound) Uri.parse("android.resource://${context.packageName}/${R.raw.inshirah_chime}") else null
-                setSound(soundUri, audioAttributes)
+                val sound = if (isPrayer) R.raw.inshirah_chime else R.raw.tap_done
+                setSound(Uri.parse("android.resource://${context.packageName}/$sound"), audioAttributes)
             }
             manager.createNotificationChannel(channel)
         }
         return channelId
-    }
-
-    private fun channelDescription(sound: Boolean, vibration: Boolean): String = when {
-        sound && vibration -> "صوت واهتزاز"
-        sound -> "صوت فقط"
-        vibration -> "اهتزاز فقط"
-        else -> "صامت"
     }
 
     internal const val EXTRA_NAME = "name"
@@ -178,7 +163,7 @@ class AlarmReceiver : BroadcastReceiver() {
                         Kind.valueOf(intent.getStringExtra(Alarms.EXTRA_KIND).orEmpty())
                     }.getOrNull()
                     if (name != null && kind != null && Schedule.isReminderEnabled(kind, name, settings)) {
-                        postNotification(appContext, name, kind, settings)
+                        postNotification(appContext, name, kind)
                     }
                 }
                 // For an alarm, boot, package replacement, time/date change, timezone change,
@@ -186,7 +171,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 if (intent.action == Intent.ACTION_TIMEZONE_CHANGED && settings.locationConfigured &&
                     settings.locationZone != java.util.TimeZone.getDefault().id
                 ) {
-                    postTravelNotice(appContext, settings)
+                    postTravelNotice(appContext)
                 }
                 Alarms.scheduleNextAndAwait(appContext)
             } catch (error: Exception) {
@@ -198,10 +183,10 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     @SuppressLint("MissingPermission")
-    private fun postTravelNotice(context: Context, settings: PrayerSettings) {
+    private fun postTravelNotice(context: Context) {
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return
-        val channel = Alarms.ensureChannel(context, context.getSystemService(NotificationManager::class.java), Kind.PRAYER, settings)
+        val channel = Alarms.ensureChannel(context, context.getSystemService(NotificationManager::class.java), Kind.PRAYER)
         val open = PendingIntent.getActivity(
             context, OPEN_APP_REQUEST_CODE, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -217,12 +202,12 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     @SuppressLint("MissingPermission")
-    private fun postNotification(context: Context, name: String, kind: Kind, settings: PrayerSettings) {
+    private fun postNotification(context: Context, name: String, kind: Kind) {
         val managerCompat = NotificationManagerCompat.from(context)
         if (!managerCompat.areNotificationsEnabled()) return
 
         val notificationManager = context.getSystemService(NotificationManager::class.java)
-        val channelId = Alarms.ensureChannel(context, notificationManager, kind, settings)
+        val channelId = Alarms.ensureChannel(context, notificationManager, kind)
         val openApp = PendingIntent.getActivity(
             context,
             OPEN_APP_REQUEST_CODE,

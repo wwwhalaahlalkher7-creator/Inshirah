@@ -100,4 +100,20 @@ class ScheduleTest {
         assertTrue(Schedule.isReminderEnabled(Kind.PRAYER, "الظهر", settings))
         assertFalse(Schedule.isReminderEnabled(Kind.SUNRISE, "الشروق", settings))
     }
+    @Test
+    fun nextPrayerSkipsSunriseAndAdhkarEvents() {
+        val startOfDay = date.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
+        val next = Schedule.nextPrayer(configuredSettings, startOfDay, ZoneOffset.UTC)
+        assertEquals("الفجر", next?.name)
+        assertEquals(Kind.PRAYER, next?.kind)
+    }
+
+    @Test
+    fun namedPrayerCanResolveToTomorrowAfterTodaysOccurrence() {
+        val afterIsha = date.plusDays(1).atStartOfDay().minusHours(1).toInstant(ZoneOffset.UTC).toEpochMilli()
+        val nextMaghrib = Schedule.nextPrayerNamed("المغرب", configuredSettings, afterIsha, ZoneOffset.UTC)
+        assertEquals("المغرب", nextMaghrib?.name)
+        assertTrue(nextMaghrib!!.millis > afterIsha)
+    }
+
 }

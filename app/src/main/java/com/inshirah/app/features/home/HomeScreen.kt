@@ -57,7 +57,12 @@ private fun formatClock(millis: Long) = SimpleDateFormat("hh:mm a", arabicLocale
 private fun formatToday() = SimpleDateFormat("EEEE، d MMMM yyyy", arabicLocale).format(Date())
 
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier, onOpenPrayer: () -> Unit = {}, onOpenAdhkar: () -> Unit = {}) {
+fun HomeScreen(
+    modifier: Modifier = Modifier,
+    onOpenPrayer: () -> Unit = {},
+    onOpenAdhkar: () -> Unit = {},
+    onOpenQuran: () -> Unit = {}
+) {
     val context = LocalContext.current
     val settingsRepository = remember(context) { SettingsRepository(context) }
     val settings by settingsRepository.settings.collectAsState(initial = PrayerSettings())
@@ -103,6 +108,7 @@ fun HomeScreen(modifier: Modifier = Modifier, onOpenPrayer: () -> Unit = {}, onO
 
         val wird = AdhkarData.categoryFor(java.time.LocalTime.now().hour)
         GradientActionButton(text = "ابدأ أذكار $wird", onClick = onOpenAdhkar, modifier = Modifier.fillMaxWidth())
+        GradientActionButton(text = "افتح القرآن الكريم", onClick = onOpenQuran, modifier = Modifier.fillMaxWidth())
 
         DarkCard(delayMs = 90) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -1,55 +1,86 @@
-# Inshirah architecture — v0.7.0
+# Inshirah architecture — v0.9.0
 
-The app remains a single Android module with feature-first packages.
+The app remains a single Android module with feature-first packages. The previous personal tracking section has been removed from the user-facing application. The old encrypted vault is retained only as opaque legacy data so upgrades do not silently erase existing user records.
 
 ```text
 com.inshirah.app
-├── app/                         # App shell and bottom navigation
+├── app/                         # App shell, navigation drawer, and bottom navigation
 ├── core/
-│   ├── designsystem/            # Brand palette and reusable UI
-│   ├── location/                # Android LocationManager single-fix provider
-│   └── security/                # Android Keystore AES-GCM cipher
+│   ├── designsystem/            # Approved graphite/black/violet-pink palette and UI
+│   ├── location/                # Android LocationManager provider and location sync
+│   └── security/                # AES-GCM cipher used only by legacy-data migration
 ├── data/
-│   ├── content/                 # Bundled adhkar content
+│   ├── content/                 # Reviewed adhkar content
 │   ├── local/                   # Room entities, DAO, database
 │   ├── migration/               # One-time legacy data migration
 │   ├── preferences/             # Preferences DataStore settings
-│   ├── repository/              # Personal and adhkar progress repositories
-│   └── security/                 # Personal-area PIN configuration and lockout
+│   ├── quran/                   # Validated local Quran text/page assets and audio repository
+│   └── repository/              # Adhkar progress/favorites and Tasbih repositories
 ├── domain/
-│   ├── personal/                # Personal records and binary codec
 │   ├── prayer/                  # Adhan Kotlin calculation adapter and models
-│   ├── schedule/                # Local event schedule
-│   └── search/                  # Local Arabic search
+│   ├── quran/                   # Quran models and local verse search
+│   ├── schedule/                # Local timetable and reminder rules
+│   ├── search/                  # Shared Arabic normalization and local search intents
+│   └── tasbih/                  # Counter validation and arithmetic
 ├── features/
-│   ├── prayer/                  # Prayer settings and sensor-driven Qibla compass
-│   └── ...
-└── notifications/               # AlarmManager, notification channels, and system-event receiver
+│   ├── adhkar/                  # Adhkar, favorites, daily progress, Tasbih
+│   ├── home/                    # Daily summary and section shortcuts
+│   ├── prayer/                  # Prayer settings, reminders, and live Qibla compass
+│   ├── quran/                   # Mushaf index/reader, audio library, bookmarks, and resume
+│   │   └── playback/            # Media3 player service, media session, notification controls
+│   ├── search/                  # Local search across Quran, adhkar, and prayer times
+│   └── settings/                # App and calculation settings
+└── notifications/               # AlarmManager, channels, and system-event receiver
 ```
+
+## Quran reader and source integrity
+
+- The installed app reads `quran.json` from `assets`; the Quran text is never fetched at runtime. The bundled asset also carries the per-ayah Madani 604-page mapping.
+- The app declares `INTERNET` only for explicit reader search/download actions in the Quran audio library. It never streams audio. Completed audio is stored under app-private `filesDir/quran_audio` and played from local file URIs.
+- The source-build script downloads the Tanzil `quran-simple` edition through AlQuran Cloud, pins the expected endpoint/edition, validates the 114-surah / 6,236-ayah counts, preserves verse text verbatim, and embeds the complete Tanzil attribution and terms notice.
+- `QuranAssetLoader` validates the source endpoint, edition, full notice, all 114 surahs, all 6,236 ayahs, and non-empty verse text when loading the local asset.
+- The Quran index shows a clickable link to Tanzil.net so users can follow the original text source and updates.
+- `QuranSearch` runs on a background dispatcher in the UI, returns surah/ayah references, and never modifies the displayed Quran text.
+- Reading position, font size, and verse bookmarks are stored locally in app-private preferences. Bookmarks are addressed by stable `surah:ayah` keys.
+- Media3's `MediaSessionService` owns background playback and the system notification/lock-screen controls. The service continues only while the platform regards playback as active; explicit stop ends the session.
+
+## Local search
+
+- `ArabicTextNormalizer` is shared by adhkar and Quran search. It removes tashkeel/tatweel and normalizes common Arabic letter forms and Arabic-Indic digits only in temporary search keys.
+- `SmartSearch` searches adhkar text, tags, category, and source references.
+- `PrayerQueryParser` only handles explicit timetable requests: next prayer, the day's prayer timetable, or the next occurrence of a named prayer.
+- Prayer lookup uses prayer-only schedule methods; it does not confuse sunrise or adhkar reminder events with a prayer.
+- The search UI is deterministic local retrieval, not a generative AI assistant and not a source of religious rulings.
 
 ## Prayer calculation
 
 - Uses `com.batoulapps.adhan:adhan2:0.0.7` (MIT) locally; no prayer-time API or network request is needed.
 - Calculation methods are mapped to the library's named presets, including MWL, Egypt, Karachi, Umm al-Qura, Dubai, Moonsighting Committee, ISNA, Kuwait, Qatar, Singapore, and Turkey.
-- Asr madhab is configurable (Shafi/Hanafi).
-- High-latitude handling can be automatic or explicitly selected.
-- The engine returns UTC instants for the selected local civil date; the adapter stores their epoch milliseconds unchanged, and the Android formatter renders them in the device time zone exactly once, including daylight-saving transitions. The user should keep the device time zone aligned with the selected location (automatic detection is recommended).
-- A saved location is required. Fresh installs do not silently calculate for Makkah; the user may grant location permission or enter coordinates manually. For polar dates with no sunrise or sunset, this engine cannot invent those solar events; use a locally approved timetable where applicable. High-latitude rules adjust Fajr/Isha only when the solar events needed by the engine exist.
+- Asr madhab is configurable (Shafi/Hanafi), and high-latitude handling can be automatic or explicitly selected.
+- The engine returns UTC instants for the selected local civil date; the adapter stores epoch milliseconds unchanged and renders them in the device time zone.
+- A saved location is required. Fresh installs do not silently calculate for Makkah; users may grant location permission. Location is processed locally.
 
 ## Qibla compass
 
-- Bearing is calculated from true north by Adhan's Qibla implementation.
-- Live heading uses Android's rotation-vector sensor when available, otherwise the accelerometer + magnetic-field pair; `GeomagneticField` corrects magnetic heading to true north for the selected location.
-- Sensor listeners run only while the Prayer screen is visible and the activity is resumed, refresh when the selected location changes, and are unregistered on pause or when leaving the screen.
-- If the device has no compatible sensors, the exact digital bearing remains available.
+- Bearing is calculated by Adhan's Qibla implementation.
+- Live heading uses Android's rotation-vector sensor when available, otherwise the accelerometer + magnetic-field pair; `GeomagneticField` corrects magnetic heading to true north.
+- Sensor listeners run only while the Prayer screen is visible and the activity is resumed, and are unregistered when not needed.
+- If the device has no compatible sensors, the digital bearing remains available.
 
 ## Storage ownership
 
-- Preferences DataStore owns coordinates, location label, calculation method, Asr madhab, high-latitude policy, independent prayer/adhkar reminder switches, and sound/vibration preferences.
-- Room owns daily adhkar progress and an encrypted personal-vault row.
-- Menstrual-cycle dates and qada balance remain AES-256-GCM encrypted using Android Keystore.
-- Existing `lat`, `lon`, and `method` migration keys retain their old names and values; additional settings are additive.
+- Preferences DataStore owns coordinates, location label, calculation method, Asr madhab, high-latitude policy, and independent reminder switches. Legacy sound/vibration preference keys are retained for migration compatibility but are no longer exposed or used by reminder channels.
+- Room v2 owns daily adhkar progress, adhkar favorites, Tasbih counters, migration markers, and the legacy encrypted-vault row.
+- The legacy vault is no longer read by active features. Existing encrypted rows are kept opaque and untouched during upgrades; the old personal section is not reachable in navigation or search.
 - Android backup remains disabled.
+
+## Local notifications
+
+- `Schedule.eventsFor` is the complete timetable source. `Schedule.remindersFor` filters reminder events using independent user settings and never treats sunrise as a notification.
+- `Alarms` keeps only the next enabled event in `AlarmManager`. A queued stale alarm is checked against current settings before delivery.
+- Prayer and adhkar have separate fixed-default notification channels and distinct bundled sound/vibration profiles. Android still allows the user to override channel settings at OS level; an app cannot lock those controls.
+- Coarse-location and Android 13+ notification permissions are requested on first launch through normal OS consent dialogs. Exact-alarm access is requested from notification settings on Android 12+; the app falls back to an inexact idle-compatible alarm when required.
+- The receiver recalculates on boot, package replacement, wall-clock date/time changes, timezone changes, and exact-alarm permission grants.
 
 ## Compatibility contract
 
@@ -57,32 +88,4 @@ com.inshirah.app
 - Target SDK: 36.
 - Compile SDK: Android 17 API 37.2.
 - Native ABI policy: `armeabi-v7a`, `arm64-v8a` only.
-
-
-## Adhkar and Tasbih (v0.5.0)
-
-- `AdhkarProgressRepository` stores per-day counts and exposes a recent activity summary. Historical rows are retained; opening the screen does not purge prior dates.
-- `AdhkarFavoritesRepository` stores favorite dhikr IDs in Room. IDs remain stable in `AdhkarData`.
-- `TasbihCounterRepository` stores built-in and user-created counters in Room. Counter increments/decrements are SQL updates, so taps are serialized at the database layer and remain persistent.
-- `TasbihCounterRules` validates names/targets and provides arithmetic used by unit tests. Targets are personal tracking goals, not religious prescriptions.
-- Room schema v2 is reached through the explicit 1→2 migration. Existing tables are left intact.
-
-
-## Personal tracking and privacy (v0.6.0)
-
-- The existing Room `personal_vault` BLOB remains the only persistence row for cycle and qada records. Payloads are encrypted with AES-256-GCM before insertion; the new binary codec v2 includes a dated qada-change log and continues to decode v1 payloads. No Room schema migration is required.
-- Cycle entries support dated historical records, corrections, deletion, and overlap validation. The calendar derives actual recorded dates from the encrypted history. Estimates are shown only after at least two recent consecutive valid start-to-start intervals; an irregular gap resets the recent sample. Estimates are displayed as a window rather than a precise prediction.
-- Qada increases and completions are explicit user actions. Cycle length is never automatically interpreted as an amount of qada.
-- `PersonalLockRepository` stores a salted HMAC verifier in Preferences DataStore. The HMAC key is generated inside Android Keystore and is non-exportable. Failed attempts are rate-limited with progressive delays after five failures.
-- The PIN is a local UI access gate for the personal tab; AES-GCM continues to protect the records at rest. PIN setup is disabled once a PIN exists; change and disable operations verify the current PIN and are serialized. The screen relocks on tab disposal and activity `ON_STOP`, resolving the host activity through wrapped Compose contexts. This gate does not claim to protect a rooted/compromised OS or replace the device lock screen.
-- The Home screen does not read or display cycle-active state. The notification scheduler does not read the personal vault or suppress prayer reminders based on cycle records; reminder delivery follows the user's explicit settings.
-
-
-## Local notification lifecycle (v0.7.0)
-
-- `Schedule.eventsFor` remains the complete timetable source for UI. `Schedule.remindersFor` filters that timetable using the user's independent reminder switches and never treats sunrise as a notification.
-- `Alarms` stores only the next enabled event in `AlarmManager`. When it fires, the receiver checks the current setting again (so a stale queued alarm cannot bypass a switch that was turned off), posts the notification if permitted, then calculates the next event.
-- Prayer reminders and adhkar reminders have separate notification channels. Each category has sound/vibration channel variants because Android does not allow an app to change an existing channel's sound or vibration configuration after creation. The default notification ringtone is used unless the user changes the channel in Android settings.
-- `POST_NOTIFICATIONS` is requested from the reminder settings card only on Android 13+. `SCHEDULE_EXACT_ALARM` special access can be opened from the same card on Android 12+; without it, the scheduler uses `setAndAllowWhileIdle`, which may be delayed by the OS.
-- The receiver recalculates on boot, package replacement, wall-clock date/time changes, timezone changes, and exact-alarm permission grants. No backend, network request, WorkManager dependency, or extra third-party library is required.
-- Morning adhkar are scheduled 30 minutes after Fajr, evening adhkar 30 minutes after Asr, and sleep adhkar 60 minutes after Isha. Their individual notifications can be switched off independently.
+- Approved brand palette: 60% `#636363`, 30% `#000000`, 10% `#A576AD` → `#FF7BE1`.

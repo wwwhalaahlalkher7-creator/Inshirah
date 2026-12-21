@@ -46,8 +46,10 @@ jobs:
       - name: Verify Room data-preserving migration
         run: python3 scripts/verify_room_v2_migration.py
 
-      - name: Fetch Quran text
-        run: python3 scripts/fetch_quran.py
+      - name: Prepare offline Quran asset
+        run: |
+          python3 scripts/fetch_quran.py
+          python3 scripts/verify_quran_asset.py
 
       - name: Ensure Gradle Wrapper is available
         run: bash scripts/ensure-gradle-wrapper.sh
@@ -72,7 +74,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: inshirah-room-schemas-v0.7.2
+          name: inshirah-room-schemas-v0.9.0
           path: app/schemas/
           if-no-files-found: warn
           retention-days: 30

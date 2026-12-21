@@ -40,8 +40,10 @@ jobs:
       - name: Verify Room data-preserving migration
         run: python3 scripts/verify_room_v2_migration.py
 
-      - name: Fetch Quran text
-        run: python3 scripts/fetch_quran.py
+      - name: Prepare offline Quran asset
+        run: |
+          python3 scripts/fetch_quran.py
+          python3 scripts/verify_quran_asset.py
 
       - name: Ensure Gradle Wrapper is available
         run: bash scripts/ensure-gradle-wrapper.sh
@@ -81,6 +83,9 @@ jobs:
           Reminders: per-prayer and per-adhkar toggles, configurable sound/vibration, exact-alarm fallback, time/date/timezone rescheduling
           Adhkar: local references, favorites, preserved daily history
           Tasbih: local custom counters and editable targets
+          Quran: local bundled Tanzil simple text, 114 surahs, 6236 ayahs, local search/bookmarks/reading progress
+          Search: local Arabic-aware search across Quran, adhkar, and prayer timetable
+          Quran asset SHA-256: $(sha256sum app/src/main/assets/quran.json | cut -d ' ' -f1)
           Note: The current source has no native .so libraries; ABI filters apply when native libraries are introduced.
           Gradle: 9.8.1
           Android Gradle Plugin: 9.4.1
@@ -91,7 +96,7 @@ jobs:
       - name: Upload APK and checksums
         uses: actions/upload-artifact@v7
         with:
-          name: Inshirah-v0.7.2-debug
+          name: Inshirah-v0.9.0-debug
           path: dist/
           if-no-files-found: error
           retention-days: 14
@@ -113,7 +118,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: inshirah-room-schemas-v0.7.2
+          name: inshirah-room-schemas-v0.9.0
           path: app/schemas/
           if-no-files-found: warn
           retention-days: 30

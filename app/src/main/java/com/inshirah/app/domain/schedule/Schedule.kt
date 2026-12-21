@@ -93,6 +93,32 @@ object Schedule {
         }
         .firstOrNull { it.millis > now }
 
+    /** Next actual prayer, excluding sunrise and adhkar reminders. */
+    fun nextPrayer(
+        settings: PrayerSettings,
+        now: Long = System.currentTimeMillis(),
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): Event? = (0..2).asSequence()
+        .flatMap { eventsFor(it, settings, now, zoneId).asSequence() }
+        .firstOrNull { it.kind == Kind.PRAYER && it.millis > now }
+
+    /** Next occurrence of a named prayer, including the next local day when today's time passed. */
+    fun nextPrayerNamed(
+        prayerName: String,
+        settings: PrayerSettings,
+        now: Long = System.currentTimeMillis(),
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): Event? = (0..2).asSequence()
+        .flatMap { eventsFor(it, settings, now, zoneId).asSequence() }
+        .firstOrNull { it.kind == Kind.PRAYER && it.name == prayerName && it.millis > now }
+
+    /** Current local day's prayer timetable, excluding sunrise and adhkar reminder events. */
+    fun prayerTimetable(
+        settings: PrayerSettings,
+        now: Long = System.currentTimeMillis(),
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): List<Event> = eventsFor(0, settings, now, zoneId).filter { it.kind == Kind.PRAYER }
+
     /** The Home page uses this for the complete timetable, including the next non-reminder event. */
     fun next(settings: PrayerSettings, now: Long = System.currentTimeMillis(), zoneId: ZoneId = ZoneId.systemDefault()): Event? =
         (0..2).asSequence()

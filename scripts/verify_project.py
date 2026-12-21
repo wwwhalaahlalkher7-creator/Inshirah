@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Validate Inshirah v0.7.2 build, compatibility, privacy, prayer, adhkar, and reminder policy."""
+"""Validate Inshirah v0.9.0 toolchain, offline Quran audio, Mushaf pages, search, prayer, and compatibility policy."""
 from __future__ import annotations
+
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
 
 def read(relative: str) -> str:
     path = ROOT / relative
@@ -13,9 +15,11 @@ def read(relative: str) -> str:
         raise RuntimeError(f"Required file is missing: {relative}")
     return path.read_text(encoding="utf-8")
 
+
 def require(condition: bool, message: str) -> None:
     if not condition:
         raise RuntimeError(message)
+
 
 def main() -> int:
     app = read("app/build.gradle.kts")
@@ -24,14 +28,10 @@ def main() -> int:
     catalog = read("gradle/libs.versions.toml")
     ci = read(".github/workflows/android-ci.yml")
     build = read(".github/workflows/build-apk.yml")
-    bootstrap = read("scripts/ensure-gradle-wrapper.sh")
-    room_migration_check = read("scripts/verify_room_v2_migration.py")
     palette = read("app/src/main/java/com/inshirah/app/core/designsystem/BrandPalette.kt")
     manifest = read("app/src/main/AndroidManifest.xml")
     migration = read("app/src/main/java/com/inshirah/app/data/migration/LegacyStorageMigration.kt")
     cipher = read("app/src/main/java/com/inshirah/app/core/security/AndroidKeystoreVaultCipher.kt")
-    personal_records = read("app/src/main/java/com/inshirah/app/domain/personal/PersonalRecords.kt")
-    personal_tracking_rules = read("app/src/main/java/com/inshirah/app/domain/personal/PersonalTrackingRules.kt")
     settings_repo = read("app/src/main/java/com/inshirah/app/data/preferences/SettingsRepository.kt")
     db = read("app/src/main/java/com/inshirah/app/data/local/InshirahDatabase.kt")
     prayer_calc = read("app/src/main/java/com/inshirah/app/domain/prayer/PrayerCalc.kt")
@@ -42,6 +42,17 @@ def main() -> int:
     schedule_source = read("app/src/main/java/com/inshirah/app/domain/schedule/Schedule.kt")
     reminder_ui = read("app/src/main/java/com/inshirah/app/features/prayer/NotificationSettingsCard.kt")
     main_app_ui = read("app/src/main/java/com/inshirah/app/app/InshirahApp.kt")
+    quran_screen = read("app/src/main/java/com/inshirah/app/features/quran/QuranScreen.kt")
+    quran_loader = read("app/src/main/java/com/inshirah/app/data/quran/QuranAssetLoader.kt")
+    quran_search = read("app/src/main/java/com/inshirah/app/domain/quran/QuranSearch.kt")
+    assistant = read("app/src/main/java/com/inshirah/app/features/search/AssistantScreen.kt")
+    prayer_query = read("app/src/main/java/com/inshirah/app/domain/search/PrayerQueryParser.kt")
+    quran_fetch = read("scripts/fetch_quran.py")
+    quran_verify = read("scripts/verify_quran_asset.py")
+    quran_audio_library = read("app/src/main/java/com/inshirah/app/features/quran/QuranAudioLibrary.kt")
+    quran_audio_repository = read("app/src/main/java/com/inshirah/app/data/quran/audio/QuranAudioRepository.kt")
+    quran_playback_service = read("app/src/main/java/com/inshirah/app/features/quran/playback/QuranPlaybackService.kt")
+    quran_media_controller = read("app/src/main/java/com/inshirah/app/features/quran/playback/QuranMediaController.kt")
 
     require('namespace = "com.inshirah.app"' in app, "Android namespace changed unexpectedly")
     require('applicationId = "com.inshirah.app"' in app, "Application ID changed unexpectedly")
@@ -50,16 +61,19 @@ def main() -> int:
     require(re.search(r"\btargetSdk\s*=\s*36\b", app) is not None, "targetSdk must remain 36")
     require('"armeabi-v7a"' in app and '"arm64-v8a"' in app, "ARM32 and ARM64 must both be enabled")
     require('"x86"' not in app and '"x86_64"' not in app, "Intel ABIs are not part of target policy")
-
-    require("appVersionName=0.7.2" in props and "appVersionCode=13" in props,
-            "The current release must be v0.7.2 / version code 13")
+    require("appVersionName=0.9.0" in props and "appVersionCode=15" in props,
+            "The current development release must be v0.9.0 / version code 15")
     require('agp = "9.4.1"' in catalog and 'kotlin = "2.5.0"' in catalog,
             "Pinned AGP/Kotlin toolchain changed unexpectedly")
     require('room = "2.8.5"' in catalog and 'datastore = "1.3.0"' in catalog and 'ksp = "2.3.15"' in catalog,
             "Room/DataStore/KSP versions do not match the reviewed stable toolchain")
     require('adhan = "0.0.7"' in catalog and 'com.batoulapps.adhan' in catalog,
             "Adhan Kotlin 0.0.7 must be pinned")
+    require('media3 = "1.11.1"' in catalog and 'androidx-media3-exoplayer' in catalog and 'androidx-media3-session' in catalog,
+            "Media3 must remain version-pinned in the version catalog")
     require("implementation(libs.adhan.kotlin)" in app, "Adhan Kotlin dependency is missing")
+    require("implementation(libs.androidx.media3.exoplayer)" in app and "implementation(libs.androidx.media3.session)" in app,
+            "Media3 ExoPlayer and Session dependencies are required for offline background playback")
 
     distribution = re.search(r"^distributionUrl=.*gradle-([0-9.]+)-bin\.zip$", wrapper, re.MULTILINE)
     require(distribution is not None and distribution.group(1) == "9.8.1", "Gradle Wrapper must use 9.8.1")
@@ -69,33 +83,48 @@ def main() -> int:
         require("run: bash scripts/ensure-gradle-wrapper.sh" in workflow,
                 f"{name} must invoke wrapper bootstrap through bash")
         require('platforms;android-37.2' in workflow, f"{name} must install compile SDK 37.2")
+        require("python3 scripts/fetch_quran.py" in workflow and "python3 scripts/verify_quran_asset.py" in workflow,
+                f"{name} must prepare and verify the offline Quran asset before Gradle")
 
-    require('android:allowBackup="false"' in manifest, "Sensitive local data backup must remain disabled")
+    require('android:allowBackup="false"' in manifest, "Local app data backup must remain disabled")
     require('android:name=".InshirahApplication"' in manifest, "Application startup migration must be registered")
     require('android.permission.ACCESS_COARSE_LOCATION' in manifest and 'android.permission.ACCESS_FINE_LOCATION' in manifest,
             "Coarse and fine location permissions should be declared")
     require('android.permission.POST_NOTIFICATIONS' in manifest and 'android.permission.SCHEDULE_EXACT_ALARM' in manifest,
             "Notification and exact-alarm permissions must be declared")
+    require('android.permission.INTERNET' in manifest,
+            "Explicit reader catalogue lookup and audio download need the normal Internet permission")
+    require('android.permission.FOREGROUND_SERVICE' in manifest and
+            'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK' in manifest and
+            'android.permission.WAKE_LOCK' in manifest,
+            "Media playback foreground-service and wake-lock permissions are required")
+    require('android:name=".features.quran.playback.QuranPlaybackService"' in manifest and
+            'androidx.media3.session.MediaSessionService' in manifest and
+            'android:foregroundServiceType="mediaPlayback"' in manifest,
+            "The Media3 playback service must be declared as a media-playback foreground service")
     for system_action in ('android.intent.action.BOOT_COMPLETED', 'android.intent.action.MY_PACKAGE_REPLACED',
                           'android.intent.action.TIME_SET', 'android.intent.action.TIMEZONE_CHANGED',
                           'android.intent.action.DATE_CHANGED',
                           'android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED'):
         require(system_action in manifest, f"Reminder rescheduling receiver is missing {system_action}")
-    require('KeyProperties.BLOCK_MODE_GCM' in cipher and 'KeyProperties.KEY_ALGORITHM_AES' in cipher,
-            "Personal vault must use AES-GCM with Android Keystore")
-    require('FORMAT_VERSION = 2' in personal_records and 'format == LEGACY_FORMAT_VERSION || format == FORMAT_VERSION' in personal_records,
-            "Personal vault codec must add qada history and retain v1 payload compatibility")
-    require('QadaEntry' in personal_records and 'qadaHistory' in personal_tracking_rules,
-            "Qada balance changes must be retained in the encrypted history")
-    require('cycleEstimate()' in personal_records and 'MIN_ESTIMATE_INTERVALS' in personal_records,
-            "Cycle predictions must require sufficient actual history")
-    home_screen = read("app/src/main/java/com/inshirah/app/features/home/HomeScreen.kt")
-    require('PersonalRepository' not in home_screen and 'periodActive' not in home_screen,
-            "Home must not disclose menstrual tracking status outside the private section")
+
+    # The former private area is gone from navigation and screens. Its old encrypted vault is retained
+    # only as a migration-compatibility safeguard, so updating does not silently destroy user data.
+    require('AppDestination("القرآن"' in main_app_ui and 'QuranScreen(modifier)' in main_app_ui,
+            "Quran must replace the former personal section in the primary navigation")
+    require('QURAN_BOOKMARKS' in main_app_ui and 'bookmarksOnly = true' in main_app_ui,
+            "Quran verse bookmarks must be reachable from the side drawer")
+    require('features.personal' not in main_app_ui and 'PersonalScreen' not in main_app_ui and 'AppDestination("لكِ"' not in main_app_ui,
+            "The removed personal section must not remain in application navigation")
     require('encryptedPayload = AndroidKeystoreVaultCipher().encrypt' in migration,
-            "Legacy personal data must be encrypted before insertion into Room")
+            "Legacy private records must remain encrypted during one-time migration")
+    require('KeyProperties.BLOCK_MODE_GCM' in cipher and 'KeyProperties.KEY_ALGORITHM_AES' in cipher,
+            "Legacy encrypted archive must continue to use AES-GCM with Android Keystore")
+    require('database.withTransaction' in migration and 'insertMigrationMarker' in migration,
+            "Legacy migration must be transactional and idempotent")
     require('SharedPreferencesMigration' in settings_repo and 'setOf("lat", "lon", "method")' in settings_repo,
             "Only legacy prayer settings should migrate automatically into DataStore")
+
     for setting_key in ('PRAYER_REMINDERS_ENABLED', 'FAJR_REMINDER_ENABLED', 'DHUHR_REMINDER_ENABLED',
                         'ASR_REMINDER_ENABLED', 'MAGHRIB_REMINDER_ENABLED', 'ISHA_REMINDER_ENABLED',
                         'ADHKAR_REMINDERS_ENABLED', 'MORNING_ADHKAR_REMINDER_ENABLED',
@@ -104,32 +133,34 @@ def main() -> int:
         require(setting_key in settings_repo, f"Persistent reminder setting is missing: {setting_key}")
     require('fun remindersFor(' in schedule_source and 'fun nextReminder(' in schedule_source and 'Kind.SUNRISE -> false' in schedule_source,
             "Only enabled prayer/adhkar reminders should be scheduled; sunrise must remain timetable-only")
+    require('fun nextPrayer(' in schedule_source and 'fun nextPrayerNamed(' in schedule_source and 'fun prayerTimetable(' in schedule_source,
+            "Search must be able to resolve actual prayer times without confusing sunrise or adhkar")
     require('Schedule.nextReminder(settings)' in alarm_source and 'Schedule.isReminderEnabled(kind, name, settings)' in alarm_source,
             "Alarm scheduler must honor current reminder preferences, including stale queued alarms")
     require('setExactAndAllowWhileIdle' in alarm_source and 'setAndAllowWhileIdle' in alarm_source and 'canScheduleExactAlarms' in alarm_source,
             "Exact alarms need a permission-aware inexact fallback")
-    require('NotificationChannel' in alarm_source and 'R.raw.inshirah_chime' in alarm_source and 'enableVibration' in alarm_source,
-            "Prayer/adhkar notification channels must honor sound and vibration preferences")
+    require('NotificationChannel' in alarm_source and 'R.raw.inshirah_chime' in alarm_source and
+            'R.raw.tap_done' in alarm_source and 'prayer_adhan' in alarm_source and
+            'adhkar_notice' in alarm_source and 'enableVibration(true)' in alarm_source,
+            "Prayer and adhkar must use separate fixed-default sound/vibration channels")
+    require('notificationSoundEnabled' not in reminder_ui and 'notificationVibrationEnabled' not in reminder_ui and
+            'تخصيص نغمة وقنوات إنشراح' not in reminder_ui,
+            "Notification sound/vibration controls must not be exposed in app settings")
     require('rememberLauncherForActivityResult' in reminder_ui and 'POST_NOTIFICATIONS' in reminder_ui,
             "Android 13 notification permission must be requested from notification settings")
     require('ACTION_REQUEST_SCHEDULE_EXACT_ALARM' in reminder_ui,
             "Android 12+ exact-alarm special access needs an in-app settings shortcut")
-    require('notificationPermission.launch' not in main_app_ui,
-            "Notification access must not be requested automatically on first launch")
-    require('PersonalRepository' not in alarm_source and 'isPeriodActive' not in alarm_source,
-            "Prayer reminder delivery must not infer religious rulings from private cycle records")
-    require('database.withTransaction' in migration and 'insertMigrationMarker' in migration,
-            "Legacy migration must be transactional and idempotent")
-    require('legacyPersonal.edit().remove("qada").remove("periods").commit()' in migration,
-            "Legacy personal keys must be removed only after successful migration commit")
-    require('exportSchema = true' in db and 'room.schemaLocation' in app,
-            "Room schema export must be enabled")
+    require('startup_permissions_requested' in main_app_ui and 'ACCESS_COARSE_LOCATION' in main_app_ui and
+            'POST_NOTIFICATIONS' in main_app_ui and 'launcher.launch(requested.toTypedArray())' in main_app_ui,
+            "First launch must request location and Android 13+ notification access through OS dialogs")
+
     require('version = 2' in db and 'Migration(1, 2)' in db and '.addMigrations(MIGRATION_1_2)' in db,
-            "Room database must use the explicit v1→v2 migration")
+            "Room database must retain the explicit v1→v2 migration")
     require('`adhkar_favorites`' in db and '`tasbih_counters`' in db,
-            "Room v2 must add favorites and Tasbih tables")
+            "Room v2 must keep favorites and Tasbih tables")
+    room_migration_check = read("scripts/verify_room_v2_migration.py")
     require('sqlite3.connect(":memory:")' in room_migration_check and 'personal_vault' in room_migration_check,
-            "Room migration smoke test must verify preserved existing rows")
+            "Room migration smoke test must verify old encrypted records remain preserved")
     dao = read("app/src/main/java/com/inshirah/app/data/local/InshirahDao.kt")
     adhkar_repo = read("app/src/main/java/com/inshirah/app/data/repository/AdhkarProgressRepository.kt")
     favorites_repo = read("app/src/main/java/com/inshirah/app/data/repository/AdhkarFavoritesRepository.kt")
@@ -164,22 +195,60 @@ def main() -> int:
     require('unregisterListener(listener)' in prayer_screen, "Compass listeners must be released when the screen leaves composition")
     require('Lifecycle.Event.ON_PAUSE' in prayer_screen and 'Lifecycle.State.RESUMED' in prayer_screen,
             "Compass sensors must not continue running while the app is backgrounded")
+
+    # Quran is part of the installed app, while network access is used only by the source-build script.
+    require('QuranAssetLoader.load(context)' in quran_screen and 'QuranSearch.search' in quran_screen,
+            "Quran reader must load the local Quran asset and support verse search")
+    require('EXPECTED_SURAH_COUNT = 114' in quran_loader and 'EXPECTED_AYAH_COUNT = 6236' in quran_loader and
+            'expectedAyahCounts' in quran_loader and 'EXPECTED_AYAH_COUNTS' in quran_fetch and
+            'EXPECTED_AYAH_COUNTS' in quran_verify and 'madani-604' in quran_fetch and
+            'previousMushafPage' in quran_loader and 'pageNumbers' in quran_screen,
+            "Quran asset loader and build scripts must validate complete text counts and 604-page mapping")
+    require('audio is never streamed' in quran_audio_repository and 'filesDir' in quran_audio_repository and
+            'URL(url)' in quran_audio_repository and 'MediaItem.Builder()' in quran_screen and
+            'Uri.fromFile(file)' in quran_screen and 'track.url' not in quran_screen,
+            "Quran audio must be downloaded on demand and played only from app-private local files")
+    require('aymn' not in quran_audio_repository.lower() or 'أيمن رشدي سويد' in quran_audio_repository,
+            "The first default reciter must remain Ayman Rushdy Swaid")
+    for reader_name in ('أيمن رشدي سويد', 'الزين محمد أحمد', 'عبدالرحمن السديس'):
+        require(reader_name in quran_audio_repository, f"Default reciter missing: {reader_name}")
+    require('QuranPlaybackService' in quran_media_controller and 'MediaController.Builder' in quran_media_controller and
+            'setMediaButtonPreferences' in quran_playback_service and 'COMMAND_STOP' in quran_playback_service and
+            'onTaskRemoved' in quran_playback_service,
+            "Background playback must expose system controls and stop cleanly when playback ends")
+    require('اكتشاف قراء إضافيين' in quran_audio_library and 'ابدأ التنزيل' in quran_audio_library and
+            'repository.download(pack)' in quran_audio_library,
+            "Additional reciters must be searched/downloaded only through explicit UI actions")
+    require('fun search(' in quran_search and 'fun find(' in quran_search,
+            "Quran search must support local verse retrieval and bookmark resolution")
+    require('toggleBookmark' in quran_screen and 'putStringSet' in quran_screen and 'putInt("surah"' in quran_screen,
+            "Quran bookmarks and reading progress must persist locally")
+    require('QuranSearch.search' in assistant and 'SmartSearch.search' in assistant and 'PrayerQueryParser.parse' in assistant,
+            "Local assistant must search Quran, adhkar, and prayer queries")
+    require('Tanzil.net' in read("docs/QURAN_TEXT.md") and
+            'License: Creative Commons Attribution 3.0' in quran_fetch and
+            'CHANGING IT IS NOT ALLOWED' in quran_fetch and
+            'https://api.alquran.cloud/v1/quran/quran-simple' in quran_fetch and
+            'tanzil.net' in quran_screen and 'openTanzilSource' in quran_screen and
+            '6236' in quran_verify,
+            "Quran source, complete Tanzil terms, live source link, and completeness checks must be documented")
+
     prayer_tests = read("app/src/test/java/com/inshirah/app/domain/prayer/PrayerCalcTest.kt")
     require('ZoneId.of("America/New_York")' in prayer_tests and 'zoneId =' not in prayer_tests,
             "Prayer calculation tests must format UTC instants in the test zone without passing a removed adapter argument")
-
     source_root = ROOT / "app/src/main/java"
-    source_text = "\n".join(p.read_text(encoding="utf-8") for p in source_root.rglob("*.kt"))
+    source_text = "\n".join(path.read_text(encoding="utf-8") for path in source_root.rglob("*.kt"))
     require("class Prefs(" not in source_text and "Prefs(context)" not in source_text,
             "Production code must not use the removed synchronous Prefs wrapper")
     require(source_text.count('getSharedPreferences("inshirah"') == 0,
             "Legacy SharedPreferences access must remain isolated to the migration boundary")
 
-    for token in ("0xFF17121B", "0xFF251D2B", "0xFFB48CE0", "0xFFFF8FCF"):
-        require(token in palette, f"Brand palette token missing: {token}")
+    for token in ("0xFF636363", "0xFF000000", "0xFFA576AD", "0xFFFF7BE1"):
+        require(token in palette, f"Approved brand palette token missing: {token}")
 
-    print("Inshirah policy check passed: v0.7.2; Room v2; adhkar favorites/history; Tasbih; Adhan prayer engine; live Qibla; encrypted personal vault; cycle calendar and history; qada audit log; per-event reminders; sound/vibration channels; exact-alarm fallback; time/timezone rescheduling; minSdk 26; ARM32+ARM64")
+    print("Inshirah policy check passed: v0.9.0; offline-only Quran audio downloads/playback; Media3 background session; Madani 604-page Mushaf; first-launch permissions; fixed reminder channels; Quran search/bookmarks; legacy personal data preserved; Adhan prayer engine; live Qibla; minSdk 26; ARM32+ARM64; approved 60/30/10 palette")
     return 0
+
 
 if __name__ == "__main__":
     try:

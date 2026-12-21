@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -126,13 +125,8 @@ fun NotificationSettingsCard(
             }
 
             HorizontalDivider(color = BrandPalette.Divider.copy(alpha = 0.55f))
-            ReminderSwitchRow("صوت الإشعار", settings.notificationSoundEnabled) {
-                save { repository.updateNotificationSoundEnabled(it) }
-            }
-            ReminderSwitchRow("الاهتزاز", settings.notificationVibrationEnabled) {
-                save { repository.updateNotificationVibrationEnabled(it) }
-            }
-            MutedNote("يستخدم الصوت نغمة الإشعارات الافتراضية للهاتف. يمكنك اختيار نغمة مختلفة من إعدادات قنوات إنشراح في النظام.")
+            MutedNote("لكل نوع من التنبيهات نغمة واهتزاز افتراضيان. صوت الصلاة الحالي نغمة مدمجة مؤقتة؛ سيُستبدل بتسجيل أذان مرخّص قبل اعتماد النسخة النهائية.")
+            MutedNote("يحتفظ Android بالتحكم النهائي في قنوات الإشعارات من إعدادات الجهاز، ولا يستطيع التطبيق قفلها نظامياً.")
             MutedNote("مواعيد الأذكار الافتراضية: الصباح بعد الفجر بـ30 دقيقة، والمساء بعد العصر بـ30 دقيقة، والنوم بعد العشاء بساعة.")
             if (updateError) {
                 MutedNote("تعذّر حفظ إعدادات التذكير. لم تُحذف بياناتك؛ حاول مجدداً.")
@@ -161,9 +155,6 @@ fun NotificationSettingsCard(
                 MutedNote("صلاحية جدولة المواعيد الدقيقة متاحة.")
             }
 
-            TextButton(onClick = { openAppNotificationSettings(context) }) {
-                Text("تخصيص نغمة وقنوات إنشراح من إعدادات الهاتف", color = BrandPalette.GradientEnd, fontSize = 12.sp)
-            }
         }
     }
 }

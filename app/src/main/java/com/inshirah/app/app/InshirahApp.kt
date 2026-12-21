@@ -1,6 +1,7 @@
 package com.inshirah.app.app
 
 import android.Manifest
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,6 +15,7 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.inshirah.app.core.location.LocationSync
@@ -70,6 +72,7 @@ private data class AppDestination(val label: String, val icon: ImageVector)
 
 private const val SETTINGS = 5
 private const val FAVORITES = 6
+private const val QURAN_BOOKMARKS = 7
 
 private val destinations = listOf(
     AppDestination("الرئيسية", Icons.Filled.Home),
@@ -82,7 +85,8 @@ private val destinations = listOf(
 // Add future side-menu pages here.
 private val drawerEntries = listOf(
     SETTINGS to AppDestination("الإعدادات", Icons.Filled.Settings),
-    FAVORITES to AppDestination("المفضلة", Icons.Filled.Star)
+    FAVORITES to AppDestination("مفضلة الأذكار", Icons.Filled.Star),
+    QURAN_BOOKMARKS to AppDestination("الآيات المحفوظة", Icons.Filled.Favorite)
 )
 
 @Composable
@@ -162,12 +166,18 @@ fun InshirahApp() {
                 label = "screens"
             ) { page ->
                 holder.SaveableStateProvider(page) { when (page) {
-                    0 -> HomeScreen(modifier, onOpenPrayer = { selectedIndex = 1 }, onOpenAdhkar = { selectedIndex = 2 })
+                    0 -> HomeScreen(
+                        modifier,
+                        onOpenPrayer = { selectedIndex = 1 },
+                        onOpenAdhkar = { selectedIndex = 2 },
+                        onOpenQuran = { selectedIndex = 3 }
+                    )
                     1 -> PrayerScreen(modifier)
                     2 -> AdhkarScreen(modifier)
                     3 -> QuranScreen(modifier)
                     SETTINGS -> SettingsScreen(modifier)
                     FAVORITES -> AdhkarScreen(modifier, favoritesOnly = true)
+                    QURAN_BOOKMARKS -> QuranScreen(modifier, bookmarksOnly = true, onOpenQuranIndex = { selectedIndex = 3 })
                     else -> AssistantScreen(modifier)
                 } }
             }
@@ -184,11 +194,18 @@ private fun AutoLocation() {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         scope.launch { LocationSync.refresh(context, day) }
     }
-    var asked by rememberSaveable { mutableStateOf(false) }
+    val firstRunPrefs = remember(context) { context.getSharedPreferences("inshirah_first_run", android.content.Context.MODE_PRIVATE) }
     LaunchedEffect(Unit) {
-        if (!asked && !LocationSync.hasPermission(context)) {
-            asked = true
-            launcher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION))
+        if (!firstRunPrefs.getBoolean("startup_permissions_requested", false)) {
+            val requested = buildList {
+                if (!LocationSync.hasPermission(context)) add(Manifest.permission.ACCESS_COARSE_LOCATION)
+                if (Build.VERSION.SDK_INT >= 33 && !NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+                    add(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+            firstRunPrefs.edit().putBoolean("startup_permissions_requested", true).apply()
+            if (requested.isNotEmpty()) launcher.launch(requested.toTypedArray())
+            else scope.launch { LocationSync.refresh(context, day) }
         }
     }
     val lifecycle = (context as? ComponentActivity)?.lifecycle

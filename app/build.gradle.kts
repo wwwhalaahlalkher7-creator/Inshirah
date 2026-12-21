@@ -67,6 +67,8 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.adhan.kotlin)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.session)
     ksp("androidx.room:room-compiler:${libs.versions.room.get()}")
 
     testImplementation(libs.junit)

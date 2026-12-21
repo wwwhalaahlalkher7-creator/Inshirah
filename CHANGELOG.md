@@ -1,4 +1,32 @@
+## 0.9.0 — Offline Quran audio and Mushaf reader
+
+- Added an offline-only Quran audio library with default reciters Ayman Rushdy Swaid, Alzain Muhammad Ahmad, and Abdulrahman Al-Sudais; additional readers can be searched and selected explicitly.
+- Audio is never streamed. The user explicitly initiates reader lookup/download; completed surah files are kept in app-private storage and playback uses only local file URIs.
+- Added download progress, cancellation, partial-download recovery, space checks, MP3 64 kbps preference when available, and optional local ayah timing data.
+- Added AndroidX Media3 ExoPlayer + MediaSessionService for background playback, system media controls, next/previous, and stop.
+- Redesigned the Quran surah index and reading surface with a parchment-style Madani Mushaf layout and locally bundled 604-page mappings; audio timing highlights the current ayah and scrolls to its page.
+- Added first-launch Android permission requests for coarse location and Android 13+ notifications, using OS consent dialogs.
+- Replaced app-level sound/vibration toggles with fixed prayer/adhkar notification defaults and separate channels. The prayer channel currently uses the existing bundled chime pending a rights-cleared Haram Adhan audio file.
+- Added `INTERNET` solely for explicit reciter catalogue access and user-requested audio downloads; no runtime streaming path was added. The APK contains no recitation audio files.
+- No backend, analytics, paid service, or Room schema migration was added.
+
 # Changelog
+
+## 0.8.0 — Quran reader and local search
+
+- Promoted the Quran section as the replacement for the removed personal tracking section; no cycle or qada screen is present in the current app navigation.
+- Added a validated local Quran asset loader for the complete 114-surah / 6,236-ayah Tanzil `quran-simple` text.
+- Hardened the Quran build-time fetcher with an exact edition/source check, retries, atomic output, the complete Tanzil copyright/terms notice, and SHA-256 reporting; added a separate asset verifier before Gradle.
+- Added a visible in-app link to Tanzil.net to satisfy the source-attribution and update-tracking terms.
+- Added surah and verse-text search, verse references, bookmarks, a saved-verses drawer destination, reading-position resume, and adjustable font size.
+- Added a Quran shortcut to the Home screen.
+- Expanded Arabic-aware local search to cover Quran verses and adhkar fields including category, tags, and source references.
+- Added explicit prayer-query parsing for next prayer, today's timetable, and named prayer time; named lookups can resolve to the next day after today's time has passed. Generic remaining-time questions (for example, “كم باقي على الصلاة؟”) resolve to the next prayer.
+- Shared Arabic normalization between search systems, including diacritics/tatweel removal, common Arabic letter variants, and Arabic-Indic digits. Normalization affects search only, never displayed Quran text.
+- Preserved the prior encrypted personal-vault record as opaque legacy data to avoid silently destroying existing user data; the removed personal tracking workflows are not used by current screens or prayer scheduling.
+- Restored the approved graphite/black/violet-pink 60/30/10 palette: `#636363`, `#000000`, and `#A576AD` → `#FF7BE1`.
+- No new runtime dependency, backend, or Android permission was added.
+
 
 ## 0.7.2 — Less effort, Quran, side menu
 
