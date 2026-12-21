@@ -71,7 +71,10 @@ jobs:
         run: bash scripts/ensure-gradle-wrapper.sh
 
       - name: Test, lint, and build APK
-        run: ./gradlew --no-daemon clean testDebugUnitTest lintDebug assembleRelease
+        run: |
+          # Debug and release KSP share the Room schema folder, so they must not run in parallel.
+          ./gradlew --no-daemon clean testDebugUnitTest lintDebug
+          ./gradlew --no-daemon assembleRelease
 
       - name: Prepare build outputs
         shell: bash
