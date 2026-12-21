@@ -30,7 +30,7 @@ The app targets ARM 32-bit (`armeabi-v7a`) and ARM 64-bit (`arm64-v8a`). There a
 
 ## Build locally
 
-Once the Gradle Wrapper files have been generated and committed:
+Once the Gradle Wrapper files have been generated and committed (or after running the bootstrap script in CI):
 
 ```bash
 ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
@@ -48,10 +48,10 @@ The original source archive did not contain the Gradle Wrapper JAR or launcher s
 
 ## GitHub Actions workflows
 
-- `Android CI`: runs on pushes to `main`/`master`, pull requests, or manual dispatch. It executes unit tests and Android Lint.
+- `Android CI`: runs on pushes, pull requests, or manual dispatch. It validates the project policy, runs unit tests, Android Lint, and a debug build.
 - `Build Inshirah APK`: manual workflow (`Actions` → `Build Inshirah APK` → `Run workflow`). It runs tests and lint, builds the debug APK, calculates SHA-256, and uploads the build files as an artifact.
 
-The v0.1.1 workflow produces a debug APK. Release signing and production release artifacts are intentionally deferred to the stable-release phase.
+Before invoking Gradle, both workflows run `python3 scripts/verify_project.py` to enforce the pinned app ID, Android SDK levels, ARM ABI policy, and build-tool versions. The v0.1.1 manual workflow produces a debug APK. Release signing and production release artifacts are intentionally deferred to the stable-release phase.
 
 ## Why AGP 9 uses built-in Kotlin
 

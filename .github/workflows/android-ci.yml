@@ -15,7 +15,7 @@ concurrency:
 jobs:
   verify:
     name: Test and lint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
 
     steps:
@@ -39,6 +39,9 @@ jobs:
         with:
           gradle-version: '9.9.4'
           cache-provider: basic
+
+      - name: Validate pinned project policy
+        run: python3 scripts/verify_project.py
 
       - name: Ensure Gradle Wrapper is available
         run: ./scripts/ensure-gradle-wrapper.sh

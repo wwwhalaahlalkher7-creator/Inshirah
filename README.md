@@ -17,12 +17,14 @@
 
 راجع [`docs/BUILDING.md`](docs/BUILDING.md) لمعرفة نسخ الأدوات وأوامر البناء وطريقة استخدام GitHub Actions.
 
-- `Android CI`: اختبارات الوحدة وAndroid Lint.
+- `Android CI`: فحص سياسة المشروع، واختبارات الوحدة، وAndroid Lint، وبناء Debug.
 - `Build Inshirah APK`: تشغيل يدوي لبناء APK تجريبي ورفعه كـ Artifact.
 
-**ملاحظة حول Gradle Wrapper:** الأرشيف الأصلي لم يتضمن ملفات Gradle Wrapper. لذلك يقوم أول تشغيل لـ GitHub Actions بإنشاء الـ Wrapper باستخدام Gradle 9.9.4 ثم يرفع ملفاته كـ Artifact باسم `inshirah-gradle-wrapper`. نزّل هذا الـ Artifact وأضف الملفات إلى المستودع حتى يصبح البناء المحلي موحداً.
+**ملاحظة حول Gradle Wrapper:** الأرشيف الأصلي لم يتضمن ملفات Gradle Wrapper. لذلك ينشئ GitHub Actions الـ Wrapper الرسمي باستخدام Gradle 9.9.4 في بداية كل تشغيل، ويتحقق من بصمة ملف JAR ثم يبني عبر `./gradlew`. تُرفع الملفات الناتجة أيضاً كـ Artifact باسم `inshirah-gradle-wrapper` لاستخدامها محلياً اختيارياً. إضافة هذه الملفات إلى المستودع موصى بها للبناء المحلي، لكنها ليست شرطاً لتشغيل GitHub Actions في المرات التالية.
 
 ## الحالة الحالية
+
+- `scripts/verify_project.py` يمنع الانحراف غير المقصود عن إصدار التطبيق، وحد Android الأدنى، والمعماريات، وإصدارات أدوات البناء.
 
 هذا إصدار تأسيسي. تمت إضافة تجهيزات البناء والاختبارات الأولية، لكن لا يمكن وصف التطبيق بأنه جاهز للنشر قبل نجاح GitHub Actions وتشغيل اختبارات على أجهزة Android فعلية.
 
