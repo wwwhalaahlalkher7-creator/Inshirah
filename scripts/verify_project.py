@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate Inshirah v0.9.3 toolchain, offline Quran audio, Mushaf pages, search, prayer, and compatibility policy."""
+"""Validate Inshirah v0.9.4 toolchain, offline Quran audio, Mushaf pages, search, prayer, and compatibility policy."""
 from __future__ import annotations
 
 import re
@@ -23,6 +23,7 @@ def require(condition: bool, message: str) -> None:
 
 def main() -> int:
     app = read("app/build.gradle.kts")
+    lint_config = read("app/lint.xml")
     props = read("gradle.properties")
     wrapper = read("gradle/wrapper/gradle-wrapper.properties")
     catalog = read("gradle/libs.versions.toml")
@@ -61,8 +62,8 @@ def main() -> int:
     require(re.search(r"\btargetSdk\s*=\s*36\b", app) is not None, "targetSdk must remain 36")
     require('"armeabi-v7a"' in app and '"arm64-v8a"' in app, "ARM32 and ARM64 must both be enabled")
     require('"x86"' not in app and '"x86_64"' not in app, "Intel ABIs are not part of target policy")
-    require("appVersionName=0.9.3" in props and "appVersionCode=18" in props,
-            "The current development release must be v0.9.3 / version code 18")
+    require("appVersionName=0.9.4" in props and "appVersionCode=19" in props,
+            "The current development release must be v0.9.4 / version code 18")
     require('agp = "9.4.1"' in catalog and 'kotlin = "2.5.0"' in catalog,
             "Pinned AGP/Kotlin toolchain changed unexpectedly")
     require('room = "2.8.5"' in catalog and 'datastore = "1.3.0"' in catalog and 'ksp = "2.3.15"' in catalog,
@@ -72,6 +73,8 @@ def main() -> int:
     require('media3 = "1.11.1"' in catalog and 'androidx-media3-exoplayer' in catalog and 'androidx-media3-session' in catalog,
             "Media3 must remain version-pinned in the version catalog")
     require("implementation(libs.adhan.kotlin)" in app, "Adhan Kotlin dependency is missing")
+    require('id="UnsafeOptInUsageError"' in lint_config and 'name="opt-in" value="androidx.media3.common.util.UnstableApi"' in lint_config,
+            "Android Lint must recognize the Media3 UnstableApi opt-in project-wide")
     require("implementation(libs.androidx.media3.exoplayer)" in app and "implementation(libs.androidx.media3.session)" in app,
             "Media3 ExoPlayer and Session dependencies are required for offline background playback")
 
@@ -262,7 +265,7 @@ def main() -> int:
     for token in ("0xFF636363", "0xFF000000", "0xFFA576AD", "0xFFFF7BE1"):
         require(token in palette, f"Approved brand palette token missing: {token}")
 
-    print("Inshirah policy check passed: v0.9.3; offline-only Quran audio downloads/playback; Media3 background session; Madani 604-page Mushaf; first-launch permissions; fixed reminder channels; Quran search/bookmarks; legacy personal data preserved; Adhan prayer engine; live Qibla; minSdk 26; ARM32+ARM64; approved 60/30/10 palette")
+    print("Inshirah policy check passed: v0.9.4; offline-only Quran audio downloads/playback; Media3 background session; Madani 604-page Mushaf; first-launch permissions; fixed reminder channels; Quran search/bookmarks; legacy personal data preserved; Adhan prayer engine; live Qibla; minSdk 26; ARM32+ARM64; approved 60/30/10 palette")
     return 0
 
 

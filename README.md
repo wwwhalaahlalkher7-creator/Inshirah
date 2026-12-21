@@ -4,7 +4,7 @@
 
 ## Current development release
 
-- Version: `0.9.3` (version code `18`)
+- Version: `0.9.4` (version code `19`)
 - Application ID: `com.inshirah.app`
 - Kotlin + Jetpack Compose
 - Single-module, feature-first architecture
@@ -19,7 +19,7 @@
 - 30% black: `#000000`
 - 10% violet-to-pink accent gradient: `#A576AD` → `#FF7BE1`
 
-## v0.9.3 — Media3 opt-in propagation fix
+## v0.9.4 — Media3 opt-in propagation fix
 
 - Marked the app-level composable that hosts Quran navigation with Media3 `@UnstableApi`, covering both QuranScreen call sites.
 - No runtime behavior, dependency, permission, or database change.

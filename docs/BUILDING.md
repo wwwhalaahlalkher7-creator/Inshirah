@@ -1,4 +1,4 @@
-# Building Inshirah v0.9.3
+# Building Inshirah v0.9.4
 
 ## Pinned toolchain
 
@@ -58,7 +58,7 @@ app/build/outputs/apk/debug/app-debug.apk
 
 ## First GitHub Actions run
 
-The source archive may not contain the Gradle Wrapper JAR or launcher scripts. Both workflows call `bash scripts/ensure-gradle-wrapper.sh` rather than executing it directly, so a ZIP upload with mode `100644` does not cause `Permission denied`. The workflows install `platforms;android-37.2` and Build Tools `36.0.0`, install Gradle 9.8.1, generate the official Wrapper, verify the Wrapper JAR and distribution checksums, then build through `./gradlew`. They upload the generated Wrapper files as `inshirah-gradle-wrapper` and Room schema JSON snapshots as `inshirah-room-schemas-v0.9.3`.
+The source archive may not contain the Gradle Wrapper JAR or launcher scripts. Both workflows call `bash scripts/ensure-gradle-wrapper.sh` rather than executing it directly, so a ZIP upload with mode `100644` does not cause `Permission denied`. The workflows install `platforms;android-37.2` and Build Tools `36.0.0`, install Gradle 9.8.1, generate the official Wrapper, verify the Wrapper JAR and distribution checksums, then build through `./gradlew`. They upload the generated Wrapper files as `inshirah-gradle-wrapper` and Room schema JSON snapshots as `inshirah-room-schemas-v0.9.4`.
 
 ## GitHub Actions workflows
 

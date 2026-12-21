@@ -1,4 +1,4 @@
-# Inshirah architecture — v0.9.3
+# Inshirah architecture — v0.9.4
 
 The app remains a single Android module with feature-first packages. The previous personal tracking section has been removed from the user-facing application. The old encrypted vault is retained only as opaque legacy data so upgrades do not silently erase existing user records.
 

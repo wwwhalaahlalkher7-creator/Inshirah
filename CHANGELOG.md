@@ -1,3 +1,9 @@
+## 0.9.4 — Media3 opt-in Lint configuration fix
+
+- Configured Android Lint to recognize `androidx.media3.common.util.UnstableApi` as an intentionally opted-in annotation, using the official `UnsafeOptInUsageError` `opt-in` setting.
+- This prevents the opt-in requirement from propagating through Compose navigation and every caller of the Quran screen; it does not suppress unrelated Lint issues.
+- Bumped the app to version code 19. No runtime behavior, dependency, permission, or database migration changed.
+
 ## 0.9.3 — Media3 opt-in propagation fix
 
 - Marked the top-level `InshirahApp` composable with Media3 `@UnstableApi`, because it invokes `QuranScreen` declarations that expose Media3's unstable API marker.
