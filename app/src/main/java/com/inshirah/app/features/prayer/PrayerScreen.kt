@@ -26,7 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -59,6 +58,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import com.inshirah.app.core.designsystem.BrandIcons
 import com.inshirah.app.core.designsystem.BrandPalette
 import com.inshirah.app.core.designsystem.DarkCard
 import com.inshirah.app.core.designsystem.GradientActionButton
@@ -341,6 +344,10 @@ private fun ManualLocationDialog(
 private fun LiveQiblaCompass(bearing: Float, latitude: Double, longitude: Double) {
     val azimuth = rememberDeviceAzimuth(latitude, longitude)
     val relative = azimuth?.let { normalizeDegrees(bearing - it) }
+    // Unwrap the angle so the needle takes the short way across 0°/360°.
+    val heading = remember { floatArrayOf(0f) }
+    relative?.let { heading[0] += ((it - heading[0]) % 360f + 540f) % 360f - 180f }
+    val needle by animateFloatAsState(heading[0], spring(stiffness = Spring.StiffnessLow), label = "qibla")
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(230.dp)) {
             Canvas(Modifier.size(220.dp)) {
@@ -369,10 +376,10 @@ private fun LiveQiblaCompass(bearing: Float, latitude: Double, longitude: Double
                 Text("اتجاه القبلة", color = BrandPalette.SoftWhite, fontSize = 11.sp)
                 if (relative != null) {
                     androidx.compose.material3.Icon(
-                        imageVector = Icons.Filled.Navigation,
+                        imageVector = BrandIcons.QiblaArrow,
                         contentDescription = "اتجاه القبلة",
                         tint = BrandPalette.GradientEnd,
-                        modifier = Modifier.size(58.dp).graphicsLayer { rotationZ = relative }
+                        modifier = Modifier.size(58.dp).graphicsLayer { rotationZ = needle }
                     )
                     Text("${bearing.roundToInt()}°", color = BrandPalette.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 } else {

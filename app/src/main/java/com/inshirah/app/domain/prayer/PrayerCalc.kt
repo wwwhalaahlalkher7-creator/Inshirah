@@ -5,7 +5,6 @@ import com.batoulapps.adhan2.PrayerTimes as AdhanPrayerTimes
 import com.batoulapps.adhan2.Qibla as AdhanQibla
 import com.batoulapps.adhan2.data.DateComponents
 import java.time.LocalDate
-import kotlin.time.toEpochMilliseconds
 
 /**
  * Offline prayer-time and Qibla adapter around the MIT-licensed Adhan Kotlin engine.

@@ -4,7 +4,7 @@
 
 ## Current development release
 
-- Version: `0.5.0` (version code `8`)
+- Version: `0.5.1` (version code `9`)
 - Application ID: `com.inshirah.app`
 - Kotlin + Jetpack Compose
 - Single-module, feature-first architecture

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate Inshirah v0.5.0 build, compatibility, privacy, prayer, adhkar, and Tasbih policy."""
+"""Validate Inshirah v0.5.1 build, compatibility, privacy, prayer, adhkar, and Tasbih policy."""
 from __future__ import annotations
 import re
 import sys
@@ -46,8 +46,8 @@ def main() -> int:
     require('"armeabi-v7a"' in app and '"arm64-v8a"' in app, "ARM32 and ARM64 must both be enabled")
     require('"x86"' not in app and '"x86_64"' not in app, "Intel ABIs are not part of target policy")
 
-    require("appVersionName=0.5.0" in props and "appVersionCode=8" in props,
-            "The current release must be v0.5.0 / version code 8")
+    require("appVersionName=0.5.1" in props and "appVersionCode=9" in props,
+            "The current release must be v0.5.1 / version code 9")
     require('agp = "9.4.1"' in catalog and 'kotlin = "2.5.0"' in catalog,
             "Pinned AGP/Kotlin toolchain changed unexpectedly")
     require('room = "2.8.5"' in catalog and 'datastore = "1.3.0"' in catalog and 'ksp = "2.3.15"' in catalog,
@@ -137,7 +137,7 @@ def main() -> int:
     for token in ("0xFF636363", "0xFF000000", "0xFFA576AD", "0xFFFF7BE1"):
         require(token in palette, f"Brand palette token missing: {token}")
 
-    print("Inshirah policy check passed: v0.5.0; Room v2 migration; adhkar sources/favorites/history; persistent Tasbih; Adhan prayer engine; live Qibla; encrypted vault; minSdk 26; ARM32+ARM64")
+    print("Inshirah policy check passed: v0.5.1; Room v2 migration; adhkar sources/favorites/history; persistent Tasbih; Adhan prayer engine; live Qibla; encrypted vault; minSdk 26; ARM32+ARM64")
     return 0
 
 if __name__ == "__main__":

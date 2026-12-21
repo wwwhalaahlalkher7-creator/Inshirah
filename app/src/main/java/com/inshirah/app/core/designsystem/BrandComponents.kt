@@ -25,6 +25,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,16 +65,25 @@ fun DarkCard(
     onClick: (() -> Unit)? = null,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
-    val enter = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { enter.animateTo(1f, tween(350, delayMs, FastOutSlowInEasing)) }
+    // Enter once per card: no replay when it scrolls back into view or the tab is revisited.
+    var entered by rememberSaveable { mutableStateOf(false) }
+    val enter = remember { Animatable(if (entered) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        enter.animateTo(1f, tween(350, delayMs, FastOutSlowInEasing))
+        entered = true
+    }
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val press by animateFloatAsState(if (pressed) 0.975f else 1f, spring(dampingRatio = 0.6f), label = "cardPress")
     val shape = RoundedCornerShape(22.dp)
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .graphicsLayer { alpha = enter.value; translationY = (1f - enter.value) * 16.dp.toPx() }
+            .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow))
+            .graphicsLayer { scaleX = press; scaleY = press; alpha = enter.value; translationY = (1f - enter.value) * 16.dp.toPx() }
             .clip(shape)
             .then(if (brush != null) Modifier.background(brush) else Modifier)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(if (onClick != null) Modifier.clickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, onClick = onClick) else Modifier),
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = if (brush != null) Color.Transparent else BrandPalette.Black),
         content = content
@@ -85,7 +95,8 @@ fun GradientActionButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    onGradient: Boolean = false
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -94,12 +105,12 @@ fun GradientActionButton(
         modifier = modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(RoundedCornerShape(16.dp))
-            .background(if (enabled) BrandPalette.AccentGradient else SolidColor(BrandPalette.Divider))
+            .background(if (onGradient) SolidColor(BrandPalette.Black) else if (enabled) BrandPalette.AccentGradient else SolidColor(BrandPalette.Divider))
             .clickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 13.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, color = BrandPalette.Black, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text(text, color = if (onGradient) BrandPalette.GradientEnd else BrandPalette.Black, fontWeight = FontWeight.Bold, fontSize = 14.sp)
     }
 }
 

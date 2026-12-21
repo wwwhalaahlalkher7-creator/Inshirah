@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -39,10 +38,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.sp
+import com.inshirah.app.core.designsystem.BrandIcons
 import com.inshirah.app.core.designsystem.BrandPalette
 import com.inshirah.app.features.adhkar.AdhkarScreen
 import com.inshirah.app.features.home.HomeScreen
@@ -54,7 +55,7 @@ private data class AppDestination(val label: String, val icon: ImageVector)
 
 private val destinations = listOf(
     AppDestination("الرئيسية", Icons.Filled.Home),
-    AppDestination("الصلاة", Icons.Filled.Explore),
+    AppDestination("الصلاة", BrandIcons.QiblaArrow),
     AppDestination("الأذكار", Icons.Filled.Star),
     AppDestination("لكِ", Icons.Filled.Favorite),
     AppDestination("اسأل", Icons.Filled.Search)
@@ -86,8 +87,8 @@ fun InshirahApp() {
                             onClick = { selectedIndex = index },
                             icon = {
                                 val iconScale by animateFloatAsState(
-                                    if (selectedIndex == index) 1.25f else 1f,
-                                    spring(dampingRatio = 0.4f), label = "nav"
+                                    if (selectedIndex == index) 1.15f else 1f,
+                                    spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow), label = "nav"
                                 )
                                 Icon(
                                     modifier = Modifier.graphicsLayer { scaleX = iconScale; scaleY = iconScale },
@@ -112,10 +113,11 @@ fun InshirahApp() {
             AnimatedContent(
                 targetState = selectedIndex,
                 transitionSpec = {
+                    // RTL: a later tab enters from the left.
                     val direction = if (targetState > initialState) -1 else 1
-                    (slideInHorizontally(tween(420, easing = FastOutSlowInEasing)) { it / 10 * direction } +
-                        fadeIn(tween(320, 90)) + scaleIn(tween(420), initialScale = 0.97f)) togetherWith
-                        fadeOut(tween(120))
+                    val glide = spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold)
+                    (slideInHorizontally(glide) { it / 6 * direction } + fadeIn(tween(220, 80))) togetherWith
+                        (slideOutHorizontally(glide) { -it / 6 * direction } + fadeOut(tween(90)))
                 },
                 label = "screens"
             ) { page ->
@@ -132,9 +134,12 @@ fun InshirahApp() {
 
 @Composable
 private fun BrandTopBar(currentTitle: String) {
-    val pulse by rememberInfiniteTransition(label = "logo").animateFloat(
-        1f, 1.12f, infiniteRepeatable(tween(1600), RepeatMode.Reverse), label = "pulse"
-    )
+    // The logo turns once when the section changes, instead of pulsing forever.
+    val turn = remember { Animatable(0f) }
+    LaunchedEffect(currentTitle) {
+        turn.snapTo(-90f)
+        turn.animateTo(0f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessLow))
+    }
     androidx.compose.material3.Surface(color = BrandPalette.Black) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 13.dp),
@@ -143,14 +148,18 @@ private fun BrandTopBar(currentTitle: String) {
         ) {
             Column {
                 Text("إنشراح", color = BrandPalette.White, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                AnimatedContent(currentTitle, label = "title") { title ->
+                AnimatedContent(
+                    currentTitle,
+                    transitionSpec = { (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { -it } + fadeOut()) },
+                    label = "title"
+                ) { title ->
                     Text(title, color = BrandPalette.GradientEnd, fontSize = 12.sp)
                 }
             }
             Box(
                 modifier = Modifier
                     .size(34.dp)
-                    .graphicsLayer { scaleX = pulse; scaleY = pulse }
+                    .graphicsLayer { rotationZ = turn.value }
                     .background(BrandPalette.AccentGradient, CircleShape),
                 contentAlignment = Alignment.Center
             ) {

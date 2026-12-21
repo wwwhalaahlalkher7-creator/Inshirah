@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 — Build fix and motion polish
+
+- Fixed compilation: replaced icons absent from material-icons-core and removed an invalid import.
+- Direction-aware spring screen transitions; calmer navigation and header animation.
+- Cards animate once, respond to presses, and resize smoothly.
+- Highlighted the next prayer; fixed button contrast on the gradient card; smoothed the Qibla needle.
+
 ## 0.5.0 — Adhkar, favorites, history, and Tasbih
 
 - Added a Room 1→2 migration that introduces persistent adhkar favorites and customizable Tasbih counters without rebuilding or clearing existing tables.

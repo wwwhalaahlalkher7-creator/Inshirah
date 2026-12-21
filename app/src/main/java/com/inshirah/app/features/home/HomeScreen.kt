@@ -1,6 +1,8 @@
 package com.inshirah.app.features.home
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -87,7 +89,7 @@ fun HomeScreen(modifier: Modifier = Modifier, onOpenPrayer: () -> Unit = {}) {
                     !settings.locationConfigured -> {
                         Text("ابدأ بتحديد موقعك", color = BrandPalette.Black, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                         Text("حتى نحسب مواقيت الصلاة لمدينتك بدقة.", color = BrandPalette.Black, fontSize = 14.sp)
-                        GradientActionButton(text = "ضبط مواقيت الصلاة", onClick = onOpenPrayer)
+                        GradientActionButton(text = "ضبط مواقيت الصلاة", onClick = onOpenPrayer, onGradient = true)
                     }
                     nextEvent != null -> {
                         Text(nextEvent.name, color = BrandPalette.Black, fontSize = 29.sp, fontWeight = FontWeight.Bold)
@@ -113,14 +115,18 @@ fun HomeScreen(modifier: Modifier = Modifier, onOpenPrayer: () -> Unit = {}) {
                     MutedNote("لم يتم تحديد الموقع بعد. لن نستخدم موقعاً افتراضياً قد يعطي مواقيت غير صحيحة.")
                 } else {
                     todaysEvents.forEach { event ->
+                        val isNext = event.millis == nextEvent?.millis
+                        val rowColor by animateColorAsState(
+                            if (isNext) BrandPalette.SelectedSurface else BrandPalette.Black, tween(400), label = "nextRow"
+                        )
                         Row(
                             modifier = Modifier.fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(BrandPalette.Black)
+                                .background(rowColor)
                                 .padding(vertical = 8.dp, horizontal = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(event.name, color = BrandPalette.White, fontWeight = FontWeight.Medium)
+                            Text(event.name, color = if (isNext) BrandPalette.GradientEnd else BrandPalette.White, fontWeight = FontWeight.Medium)
                             Text(formatClock(event.millis), color = BrandPalette.SoftWhite)
                         }
                     }
