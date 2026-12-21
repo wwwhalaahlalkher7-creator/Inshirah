@@ -46,15 +46,24 @@ jobs:
           python3 scripts/verify_quran_asset.py
 
       - name: Restore cached khatma
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: app/src/main/assets/quran_audio
-          key: khatma-alzain-${{ hashFiles('scripts/fetch_khatma.sh') }}
+          key: khatma-alzain-${{ hashFiles('scripts/fetch_khatma.sh') }}-${{ github.run_id }}
+          restore-keys: khatma-alzain-${{ hashFiles('scripts/fetch_khatma.sh') }}-
 
       - name: Import Al-Zain khatma into the app
+        timeout-minutes: 40
         run: |
-          command -v ffmpeg >/dev/null || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
+          command -v ffmpeg >/dev/null || { sudo apt-get update && sudo apt-get install -y -qq --no-install-recommends ffmpeg; }
           bash scripts/fetch_khatma.sh
+
+      - name: Save downloaded surahs (even after a failure)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: app/src/main/assets/quran_audio
+          key: khatma-alzain-${{ hashFiles('scripts/fetch_khatma.sh') }}-${{ github.run_id }}
 
       - name: Ensure Gradle Wrapper is available
         run: bash scripts/ensure-gradle-wrapper.sh
