@@ -1,49 +1,45 @@
 # Changelog
 
-## 0.4.0
+## 0.5.0 — Adhkar, favorites, history, and Tasbih
 
-- Fixed the API 27 lint error in styles.xml.
-- Smoother, RTL-correct screen transitions; tab state is preserved.
-- Gradient next-prayer card, adhkar progress rings and reset, search suggestions and clear button.
+- Added a Room 1→2 migration that introduces persistent adhkar favorites and customizable Tasbih counters without rebuilding or clearing existing tables.
+- Added a local favorites collection for the existing curated adhkar entries.
+- Added Arabic-aware in-section search across the dhikr text, category, tags, and source reference.
+- Added source references to the current curated dhikr collection; moved daily istighfar into a general daily category instead of presenting it as an evening-only item.
+- Added separate persisted Tasbih counters, five starter counters, custom counters, editable targets, decrement, reset, and custom-counter deletion.
+- Clarified that a Tasbih target is a personal tracking goal, not a prescribed religious count.
+- Preserved historical daily adhkar progress; the previous behavior that deleted older days when opening the screen has been removed.
+- Added a recent seven-day activity summary and tests for dhikr content invariants and Tasbih input/arithmetic rules.
+- Kept the app offline-first, without new external libraries, backend services, or permissions.
+- Retained minSdk 26, targetSdk 36, compileSdk 37.2, ARM32/ARM64, and the existing brand palette.
 
-## 0.3.0
+## 0.4.0 — Prayer calculation and live Qibla
 
-- Fixed the Brush/Color type mismatch in GradientActionButton.
-- Added screen transitions, card entrance, rolling countdown, press and navigation animations.
-- Adhkar progress is saved for the current day, with a progress bar and haptic feedback.
-- Back returns to the home tab.
+- Replaced the preliminary solar approximation with the offline MIT-licensed Adhan Kotlin engine (`com.batoulapps.adhan:adhan2:0.0.7`).
+- Added eleven named calculation presets, configurable Shafi/Hanafi Asr calculation, and automatic or manual high-latitude rules.
+- Preserved the library's returned UTC instants as epoch milliseconds; UI formatting converts them to the device time zone exactly once, including local DST rules.
+- Fixed the unsafe implicit Makkah default: a location must now be selected before local prayer times are shown.
+- Preserved migration of existing latitude, longitude, and calculation-method keys; added local location label and prayer calculation preferences.
+- Added a Prayer screen with current-location acquisition through Android LocationManager and manual offline coordinate entry.
+- Added a sensor-driven Qibla compass using rotation vector, with accelerometer/magnetometer fallback, true-north declination correction, and digital bearing when sensors are unavailable.
+- Restricted compass sensor updates to the resumed Prayer screen; magnetic declination refreshes when the selected location changes, and listeners stop on pause or navigation away.
+- Added the Prayer destination to bottom navigation and moved calculation/location configuration out of the home dashboard.
+- Added tests for all calculation presets, Asr madhab differences, high latitudes, timezone conversion, Qibla bearings, invalid coordinates, and schedule behavior.
+- Added Adhan Kotlin MIT attribution and third-party notice.
+
+## 0.3.0 — Local persistence and privacy foundation
+
+- Added Room 2.8.5 for daily adhkar progress and structured local records.
+- Added Preferences DataStore 1.3.0 for prayer settings, with a one-time migration of legacy `lat`, `lon`, and `method` preferences.
+- Added an encrypted personal vault using AES-256-GCM and a non-exportable Android Keystore key.
+- Added transactional legacy-data migration and persistent daily adhkar counts.
+- Kept `allowBackup=false`; no backend or cloud dependency was introduced.
 
 ## 0.2.0 — Feature-first structure and visual identity
 
-- Reorganized the single-module application into feature-first packages: app shell, design system, bundled content, local preferences, domain prayer/search/schedule, feature screens, and notifications.
-- Added the official 60/30/10 brand palette: 60% `#636363`, 30% `#000000`, and 10% gradient `#A576AD` to `#FF7BE1`.
-- Replaced the previous green/gold Material theme with a consistent dark brand theme using gray canvas, black surfaces, white text, and restrained gradient accents.
-- Added reusable screen, card, section-heading, accent-label, and gradient-action components; raised supporting text contrast on the gray canvas.
-- Refined the app shell and navigation labels while retaining the four existing sections and their behavior.
-- Made content screens vertically scrollable and improved spacing/typography for smaller displays.
-- Added Arabic UI copy clarifying that the Qibla display is currently a calculated bearing, not a live sensor compass, and that current adhkar data is still awaiting source verification.
-- Hardened parsing of legacy period preferences against malformed records and prevented duplicate active-period entries without changing the existing preference keys.
-- Preserved the existing prayer engine, local search, alarms, SharedPreferences storage keys, Android 8 minimum, ARM32/ARM64 policy, and pinned working build toolchain.
-- Added architecture documentation and updated CI policy checks for v0.2.0 and the design-system/package layout.
-
-### Deferred intentionally
-
-Room/DataStore migration, encryption of personal records, permanent adhkar counter persistence, live sensor compass, and new prayer calculation methods are not part of v0.2.0. They remain planned for their designated later milestones.
-
-## 0.1.1 — Compose compile SDK metadata fix
-
-- Updated compileSdk to Android 17 QPR2 API 37.2 because Compose 1.13.1 AAR metadata requires compile SDK 37.1 or newer.
-- Updated both GitHub Actions workflows to install `platforms;android-37.2`.
-- Kept `targetSdk = 36` and `minSdk = 26`.
+- Reorganized the single-module application into feature-first packages.
+- Added the approved 60/30/10 brand palette: 60% `#636363`, 30% `#000000`, and 10% gradient `#A576AD` to `#FF7BE1`.
 
 ## 0.1.1 — Foundation and build pipeline
 
-- Added a centralized Gradle Version Catalog, pinned Android build toolchain, wrapper bootstrap, unit tests, policy validation, and GitHub Actions workflows.
-- Recorded ARM32 (`armeabi-v7a`) and ARM64 (`arm64-v8a`) ABI policy.
-- Added build documentation and repository ignore rules.
-
-## 0.1.1 — CI bootstrap and dependency resolution fixes
-
-- Invoke the wrapper bootstrap through `bash`, avoiding executable-bit dependence.
-- Use the published stable AGP 9.4.1 and Gradle 9.8.1 after CI exposed an unavailable plugin marker for AGP 9.6.0.
-- Align Android SDK package installation with the API 37.2 compile target.
+- Added the Gradle Version Catalog, pinned build toolchain, wrapper bootstrap, unit tests, policy validation, and GitHub Actions workflows.

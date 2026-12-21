@@ -8,50 +8,110 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.inshirah.app.MainActivity
 import com.inshirah.app.R
-import com.inshirah.app.data.preferences.Prefs
+import com.inshirah.app.data.preferences.SettingsRepository
+import com.inshirah.app.data.migration.LegacyStorageMigration
+import com.inshirah.app.data.repository.PersonalRepository
 import com.inshirah.app.domain.schedule.Kind
 import com.inshirah.app.domain.schedule.Schedule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 object Alarms {
     const val ACTION = "com.inshirah.app.EVENT"
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val schedulingMutex = Mutex()
 
     fun scheduleNext(context: Context) {
-        val next = Schedule.next(Prefs(context)) ?: return
-        val alarmManager = context.getSystemService(AlarmManager::class.java)
-        val intent = Intent(context, AlarmReceiver::class.java)
-            .setAction(ACTION)
-            .putExtra("name", next.name)
-            .putExtra("kind", next.kind.name)
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            1,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val appContext = context.applicationContext
+        scope.launch {
+            schedulingMutex.withLock {
+                runCatching {
+                    val settings = SettingsRepository(appContext).settings.first()
+                    val next = Schedule.next(settings)
+                    val alarmManager = appContext.getSystemService(AlarmManager::class.java)
+                    val pendingIntent = PendingIntent.getBroadcast(
+                        appContext,
+                        ALARM_REQUEST_CODE,
+                        Intent(appContext, AlarmReceiver::class.java).setAction(ACTION),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
 
-        if (Build.VERSION.SDK_INT >= 31 && !alarmManager.canScheduleExactAlarms()) {
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.millis, pendingIntent)
-        } else {
-            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.millis, pendingIntent)
+                    if (next == null) {
+                        alarmManager.cancel(pendingIntent)
+                        return@runCatching
+                    }
+
+                    val intent = Intent(appContext, AlarmReceiver::class.java)
+                        .setAction(ACTION)
+                        .putExtra("name", next.name)
+                        .putExtra("kind", next.kind.name)
+                    val eventPendingIntent = PendingIntent.getBroadcast(
+                        appContext,
+                        ALARM_REQUEST_CODE,
+                        intent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+
+                    if (Build.VERSION.SDK_INT >= 31 && !alarmManager.canScheduleExactAlarms()) {
+                        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.millis, eventPendingIntent)
+                    } else {
+                        try {
+                            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.millis, eventPendingIntent)
+                        } catch (_: SecurityException) {
+                            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.millis, eventPendingIntent)
+                        }
+                    }
+                }.onFailure { Log.w(TAG, "Unable to schedule the next local reminder.", it) }
+            }
         }
     }
+
+    private const val ALARM_REQUEST_CODE = 1
+    private const val TAG = "InshirahAlarms"
 }
 
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Alarms.ACTION) {
-            val name = intent.getStringExtra("name") ?: return
-            val kind = intent.getStringExtra("kind")
-            val prayerPaused = kind == Kind.PRAYER.name && Prefs(context).periodActive
-            if (kind != Kind.SUNRISE.name && !prayerPaused) {
-                notify(context, name, kind == Kind.ADHKAR.name)
+        val appContext = context.applicationContext
+        val pendingResult = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                // A scheduled alarm can arrive while the process starts before Application migration finishes.
+                SettingsRepository(appContext).settings.first()
+                LegacyStorageMigration(appContext).run()
+                if (intent.action == Alarms.ACTION) {
+                    val name = intent.getStringExtra("name")
+                    val kind = intent.getStringExtra("kind")
+                    if (name != null) {
+                        val prayerPaused = kind == Kind.PRAYER.name && runCatching {
+                            PersonalRepository(appContext).isPeriodActive()
+                        }.onFailure {
+                            // Keep the normal prayer reminder when the private vault cannot be read.
+                            Log.w("InshirahAlarms", "Unable to read cycle status; leaving prayer reminder enabled.", it)
+                        }.getOrDefault(false)
+                        if (kind != Kind.SUNRISE.name && !prayerPaused) {
+                            notify(appContext, name, kind == Kind.ADHKAR.name)
+                        }
+                    }
+                }
+                // Also runs for BOOT_COMPLETED and MY_PACKAGE_REPLACED.
+                Alarms.scheduleNext(appContext)
+            } catch (error: Exception) {
+                Log.w("InshirahAlarms", "Reminder receiver could not complete its work.", error)
+            } finally {
+                pendingResult.finish()
             }
         }
-        Alarms.scheduleNext(context)
     }
 
     private fun notify(context: Context, name: String, isAdhkar: Boolean) {

@@ -19,7 +19,7 @@
 | [Adhani](https://github.com/ki1lux/Adhani) | مرجع فكرة | تخزين شهر كامل لتعمل المواقيت بلا إنترنت. يعتمد على Aladhan API، ونحن نفضّل الحساب المحلي. |
 | [Prayers-Times](https://github.com/mahmmedn19/Prayers-Times) | اختياري | مواقيت واتجاه القبلة مع طرق حساب متعددة. يعتمد على Retrofit (شبكة). |
 
-**قرارنا:** حساب فلكي محلي داخل الكود (`PrayerCalc.kt`)، وللمزيد من الطرق يمكن لاحقاً اعتماد مكتبة Adhan المفتوحة بعد التحقق من رخصتها.
+**قرار v0.4.0:** استبدلنا الحساب التقريبي الأولي بمحرك Adhan Kotlin المحلي؛ تُستخدم مكتبته من خلال طبقة تكييف صغيرة داخل `PrayerCalc.kt`.
 
 ## 2) الأذكار
 
@@ -58,3 +58,8 @@
 2. للخصوصية وقسم البنات: **Mooneva** و**Oky**.
 3. للأذكار: دقّق النصوص من مصدر موثوق ولا تنسخها آلياً.
 4. لا تنسخ كوداً GPL إلا إن قررت فتح مصدر «إنشراح».
+
+
+## Integration actually used in v0.4.0
+
+- **Adhan Kotlin**: `com.batoulapps.adhan:adhan2:0.0.7`, MIT, integrated as a dependency for offline prayer-time and Qibla calculations. Its upstream calculation presets and high-latitude logic are used through a small Inshirah adapter; no upstream app UI or GPL application source was copied. See `docs/THIRD_PARTY_NOTICES.md` and `licenses/ADHAN-KOTLIN-MIT.txt`.

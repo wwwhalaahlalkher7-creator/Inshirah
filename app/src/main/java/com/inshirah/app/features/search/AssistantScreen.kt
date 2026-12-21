@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,7 +33,8 @@ import com.inshirah.app.core.designsystem.DarkCard
 import com.inshirah.app.core.designsystem.MutedNote
 import com.inshirah.app.core.designsystem.ScreenHeading
 import com.inshirah.app.core.designsystem.ScreenPage
-import com.inshirah.app.data.preferences.Prefs
+import com.inshirah.app.data.preferences.PrayerSettings
+import com.inshirah.app.data.preferences.SettingsRepository
 import com.inshirah.app.domain.search.SmartSearch
 import com.inshirah.app.domain.schedule.Schedule
 import java.text.SimpleDateFormat
@@ -45,7 +47,8 @@ private fun formatClock(millis: Long) =
 @Composable
 fun AssistantScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val prefs = remember { Prefs(context) }
+    val settingsRepository = remember(context) { SettingsRepository(context) }
+    val settings by settingsRepository.settings.collectAsState(initial = PrayerSettings())
     var query by rememberSaveable { mutableStateOf("") }
     val normalizedQuery = SmartSearch.norm(query)
     val asksForNext = normalizedQuery.contains("القادم") || normalizedQuery.contains("متي") || normalizedQuery.contains("متى")
@@ -81,7 +84,7 @@ fun AssistantScreen(modifier: Modifier = Modifier) {
             }
         }
         if (asksForNext) {
-            val next = Schedule.next(prefs)
+            val next = Schedule.next(settings)
             if (next != null) {
                 DarkCard {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

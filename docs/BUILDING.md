@@ -1,6 +1,6 @@
 # Building Inshirah
 
-## Toolchain pinned for v0.2.0
+## Toolchain pinned for v0.5.0
 
 | Component | Version |
 |---|---:|
@@ -49,15 +49,30 @@ app/build/outputs/apk/debug/app-debug.apk
 
 ## First GitHub Actions run
 
-The original source archive did not contain the Gradle Wrapper JAR or launcher scripts. Both workflows call the bootstrap script as `bash scripts/ensure-gradle-wrapper.sh` rather than executing it directly. This is intentional: GitHub checkouts and ZIP-based uploads can record the script as mode `100644`, which otherwise causes `Permission denied` (exit code 126). The script is also marked executable for local convenience. The workflows install SDK package `platforms;android-37.2` and Build Tools `36.0.0`, install Gradle 9.8.1, generate the official Wrapper using Gradle's `wrapper` task, verify its published JAR and distribution checksums, and then build through `./gradlew`. They upload the generated wrapper files as the `inshirah-gradle-wrapper` artifact. Download that artifact and add its files to the repository root so local builds and later CI runs use the same committed wrapper.
+The original source archive did not contain the Gradle Wrapper JAR or launcher scripts. Both workflows call the bootstrap script as `bash scripts/ensure-gradle-wrapper.sh` rather than executing it directly. This is intentional: GitHub checkouts and ZIP-based uploads can record the script as mode `100644`, which otherwise causes `Permission denied` (exit code 126). The script is also marked executable for local convenience. The workflows install SDK package `platforms;android-37.2` and Build Tools `36.0.0`, install Gradle 9.8.1, generate the official Wrapper using Gradle's `wrapper` task, verify its published JAR and distribution checksums, and then build through `./gradlew`. They upload the generated wrapper files as the `inshirah-gradle-wrapper` artifact and Room schema JSON snapshots as `inshirah-room-schemas-v0.5.0`. Download that artifact and add its files to the repository root so local builds and later CI runs use the same committed wrapper.
 
 ## GitHub Actions workflows
 
 - `Android CI`: runs on pushes, pull requests, or manual dispatch. It validates the project policy, runs unit tests, Android Lint, and a debug build.
 - `Build Inshirah APK`: manual workflow (`Actions` → `Build Inshirah APK` → `Run workflow`). It runs tests and lint, builds the debug APK, calculates SHA-256, and uploads the build files as an artifact.
 
-Before invoking Gradle, both workflows run `python3 scripts/verify_project.py` to enforce the pinned app ID, Android SDK levels, ARM ABI policy, and build-tool versions. The v0.2.0 manual workflow produces a debug APK. Release signing and production release artifacts are intentionally deferred to the stable-release phase.
+Before invoking Gradle, both workflows run `python3 scripts/verify_project.py` to enforce the pinned app ID, Android SDK levels, ARM ABI policy, and build-tool versions, then `python3 scripts/verify_room_v2_migration.py` to exercise the exact Room 1→2 SQL against a populated v1 SQLite database and confirm old vault/progress rows are preserved. The v0.5.0 manual workflow produces a debug APK. Release signing and production release artifacts are intentionally deferred to the stable-release phase.
+
+## Prayer, persistence, and privacy dependencies
+
+| Library | Version | Purpose |
+|---|---:|---|
+| Room | 2.8.5 | Local database and reactive DAO flows |
+| Preferences DataStore | 1.3.0 | Prayer configuration and SharedPreferences migration |
+| KSP | 2.3.15 | Room code generation with Kotlin 2.5.0 |
+| Adhan Kotlin | 0.0.7 | Offline prayer times and Qibla bearing (MIT) |
+
+Room's KTX APIs are merged into `room-runtime` in the 2.8 line; the project therefore uses the runtime artifact rather than adding an empty KTX artifact. The personal vault payload is encrypted with AES-256-GCM via Android Keystore; no SQLCipher or native cryptography ABI is introduced.
 
 ## Why AGP 9 uses built-in Kotlin
 
 AGP 9 enables built-in Kotlin support. The project therefore applies the Compose compiler plugin but does not separately apply the legacy `org.jetbrains.kotlin.android` plugin. This avoids activating two Kotlin compiler integrations in the same Android module.
+
+## v0.5.0 Room schema and data preservation
+
+The database schema is version 2. The explicit `MIGRATION_1_2` adds only `adhkar_favorites` and `tasbih_counters`; it does not drop or rebuild `personal_vault` or `adhkar_progress`. This preserves the encrypted personal records and prior daily adhkar counts from v0.3/v0.4. Historical adhkar progress is no longer deleted as part of opening the screen. Review the Room schema artifact after the CI build and commit generated JSON snapshots under `app/schemas/`.

@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -46,12 +47,14 @@ import com.inshirah.app.core.designsystem.BrandPalette
 import com.inshirah.app.features.adhkar.AdhkarScreen
 import com.inshirah.app.features.home.HomeScreen
 import com.inshirah.app.features.personal.PersonalScreen
+import com.inshirah.app.features.prayer.PrayerScreen
 import com.inshirah.app.features.search.AssistantScreen
 
 private data class AppDestination(val label: String, val icon: ImageVector)
 
 private val destinations = listOf(
     AppDestination("الرئيسية", Icons.Filled.Home),
+    AppDestination("الصلاة", Icons.Filled.Explore),
     AppDestination("الأذكار", Icons.Filled.Star),
     AppDestination("لكِ", Icons.Filled.Favorite),
     AppDestination("اسأل", Icons.Filled.Search)
@@ -117,9 +120,10 @@ fun InshirahApp() {
                 label = "screens"
             ) { page ->
                 holder.SaveableStateProvider(page) { when (page) {
-                    0 -> HomeScreen(modifier)
-                    1 -> AdhkarScreen(modifier)
-                    2 -> PersonalScreen(modifier)
+                    0 -> HomeScreen(modifier) { selectedIndex = 1 }
+                    1 -> PrayerScreen(modifier)
+                    2 -> AdhkarScreen(modifier)
+                    3 -> PersonalScreen(modifier)
                     else -> AssistantScreen(modifier)
                 } }
             }

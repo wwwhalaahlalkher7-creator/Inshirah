@@ -43,6 +43,9 @@ jobs:
       - name: Validate pinned project policy
         run: python3 scripts/verify_project.py
 
+      - name: Verify Room data-preserving migration
+        run: python3 scripts/verify_room_v2_migration.py
+
       - name: Ensure Gradle Wrapper is available
         run: bash scripts/ensure-gradle-wrapper.sh
 
@@ -61,3 +64,12 @@ jobs:
             gradle/wrapper/gradle-wrapper.properties
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload Room schema snapshots
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: inshirah-room-schemas-v0.5.0
+          path: app/schemas/
+          if-no-files-found: warn
+          retention-days: 30
