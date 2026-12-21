@@ -1,21 +1,24 @@
 package com.inshirah.app.notifications
 
+import android.annotation.SuppressLint
 import android.app.AlarmManager
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.inshirah.app.MainActivity
 import com.inshirah.app.R
+import com.inshirah.app.data.preferences.PrayerSettings
 import com.inshirah.app.data.preferences.SettingsRepository
-import com.inshirah.app.data.migration.LegacyStorageMigration
-import com.inshirah.app.data.repository.PersonalRepository
 import com.inshirah.app.domain.schedule.Kind
 import com.inshirah.app.domain.schedule.Schedule
 import kotlinx.coroutines.CoroutineScope
@@ -26,58 +29,75 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** One-shot local reminders. Only the next enabled event is kept in AlarmManager. */
 object Alarms {
     const val ACTION = "com.inshirah.app.EVENT"
+    private const val ALARM_REQUEST_CODE = 1
+    private const val TAG = "InshirahAlarms"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val schedulingMutex = Mutex()
 
     fun scheduleNext(context: Context) {
         val appContext = context.applicationContext
-        scope.launch {
-            schedulingMutex.withLock {
-                runCatching {
-                    val settings = SettingsRepository(appContext).settings.first()
-                    val next = Schedule.next(settings)
-                    val alarmManager = appContext.getSystemService(AlarmManager::class.java)
-                    val pendingIntent = PendingIntent.getBroadcast(
-                        appContext,
-                        ALARM_REQUEST_CODE,
-                        Intent(appContext, AlarmReceiver::class.java).setAction(ACTION),
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
+        scope.launch { scheduleNextAndAwait(appContext) }
+    }
 
-                    if (next == null) {
-                        alarmManager.cancel(pendingIntent)
-                        return@runCatching
+    /** Suspending variant lets BroadcastReceiver finish goAsync only after the next alarm is set. */
+    @SuppressLint("ScheduleExactAlarm", "MissingPermission")
+    suspend fun scheduleNextAndAwait(context: Context) {
+        val appContext = context.applicationContext
+        schedulingMutex.withLock {
+            try {
+                val settings = SettingsRepository(appContext).settings.first()
+                val next = Schedule.nextReminder(settings)
+                val alarmManager = appContext.getSystemService(AlarmManager::class.java)
+
+                if (next == null) {
+                    cancelExisting(alarmManager, appContext)
+                    return
+                }
+
+                val alarmIntent = Intent(appContext, AlarmReceiver::class.java)
+                    .setAction(ACTION)
+                    .putExtra(EXTRA_NAME, next.name)
+                    .putExtra(EXTRA_KIND, next.kind.name)
+                val pendingIntent = PendingIntent.getBroadcast(
+                    appContext,
+                    ALARM_REQUEST_CODE,
+                    alarmIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
+                    // Keep reminders available even before the user grants exact-alarm special access.
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.millis, pendingIntent)
+                } else {
+                    try {
+                        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.millis, pendingIntent)
+                    } catch (error: SecurityException) {
+                        Log.i(TAG, "Exact alarms are unavailable; using an inexact idle-compatible alarm.", error)
+                        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.millis, pendingIntent)
                     }
-
-                    val intent = Intent(appContext, AlarmReceiver::class.java)
-                        .setAction(ACTION)
-                        .putExtra("name", next.name)
-                        .putExtra("kind", next.kind.name)
-                    val eventPendingIntent = PendingIntent.getBroadcast(
-                        appContext,
-                        ALARM_REQUEST_CODE,
-                        intent,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
-
-                    if (Build.VERSION.SDK_INT >= 31 && !alarmManager.canScheduleExactAlarms()) {
-                        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.millis, eventPendingIntent)
-                    } else {
-                        try {
-                            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.millis, eventPendingIntent)
-                        } catch (_: SecurityException) {
-                            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.millis, eventPendingIntent)
-                        }
-                    }
-                }.onFailure { Log.w(TAG, "Unable to schedule the next local reminder.", it) }
+                }
+            } catch (error: Exception) {
+                Log.w(TAG, "Unable to schedule the next local reminder.", error)
             }
         }
     }
 
-    private const val ALARM_REQUEST_CODE = 1
-    private const val TAG = "InshirahAlarms"
+    private fun cancelExisting(alarmManager: AlarmManager, context: Context) {
+        val existing = PendingIntent.getBroadcast(
+            context,
+            ALARM_REQUEST_CODE,
+            Intent(context, AlarmReceiver::class.java).setAction(ACTION),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        ) ?: return
+        alarmManager.cancel(existing)
+        existing.cancel()
+    }
+
+    internal const val EXTRA_NAME = "name"
+    internal const val EXTRA_KIND = "kind"
 }
 
 class AlarmReceiver : BroadcastReceiver() {
@@ -86,26 +106,19 @@ class AlarmReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                // A scheduled alarm can arrive while the process starts before Application migration finishes.
-                SettingsRepository(appContext).settings.first()
-                LegacyStorageMigration(appContext).run()
+                val settings = SettingsRepository(appContext).settings.first()
                 if (intent.action == Alarms.ACTION) {
-                    val name = intent.getStringExtra("name")
-                    val kind = intent.getStringExtra("kind")
-                    if (name != null) {
-                        val prayerPaused = kind == Kind.PRAYER.name && runCatching {
-                            PersonalRepository(appContext).isPeriodActive()
-                        }.onFailure {
-                            // Keep the normal prayer reminder when the private vault cannot be read.
-                            Log.w("InshirahAlarms", "Unable to read cycle status; leaving prayer reminder enabled.", it)
-                        }.getOrDefault(false)
-                        if (kind != Kind.SUNRISE.name && !prayerPaused) {
-                            notify(appContext, name, kind == Kind.ADHKAR.name)
-                        }
+                    val name = intent.getStringExtra(Alarms.EXTRA_NAME)
+                    val kind = runCatching {
+                        Kind.valueOf(intent.getStringExtra(Alarms.EXTRA_KIND).orEmpty())
+                    }.getOrNull()
+                    if (name != null && kind != null && Schedule.isReminderEnabled(kind, name, settings)) {
+                        postNotification(appContext, name, kind, settings)
                     }
                 }
-                // Also runs for BOOT_COMPLETED and MY_PACKAGE_REPLACED.
-                Alarms.scheduleNext(appContext)
+                // For an alarm, boot, package replacement, time/date change, timezone change,
+                // or exact-alarm permission grant: compute again from the current local clock.
+                Alarms.scheduleNextAndAwait(appContext)
             } catch (error: Exception) {
                 Log.w("InshirahAlarms", "Reminder receiver could not complete its work.", error)
             } finally {
@@ -114,28 +127,107 @@ class AlarmReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun notify(context: Context, name: String, isAdhkar: Boolean) {
-        val manager = context.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(
-            NotificationChannel("events", "المواقيت والأذكار", NotificationManager.IMPORTANCE_HIGH)
-        )
+    @SuppressLint("MissingPermission")
+    private fun postNotification(context: Context, name: String, kind: Kind, settings: PrayerSettings) {
+        val managerCompat = NotificationManagerCompat.from(context)
+        if (!managerCompat.areNotificationsEnabled()) return
+
+        val notificationManager = context.getSystemService(NotificationManager::class.java)
+        val channelId = ensureChannel(context, notificationManager, kind, settings)
         val openApp = PendingIntent.getActivity(
             context,
-            0,
-            Intent(context, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE
+            OPEN_APP_REQUEST_CODE,
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, "events")
+        val isPrayer = kind == Kind.PRAYER
+        val title = if (isPrayer) "حان الآن موعد صلاة $name" else name
+        val message = if (isPrayer) "حان وقت الصلاة؛ نسأل الله لك القبول." else "حان وقت وردك اليومي من الذكر."
+        val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(if (isAdhkar) name else "حان الآن موعد صلاة $name")
-            .setContentText(if (isAdhkar) "ألا بذكر الله تطمئن القلوب" else "أرحنا بها يا بلال")
+            .setContentTitle(title)
+            .setContentText(message)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(openApp)
             .setAutoCancel(true)
+            .setOnlyAlertOnce(false)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
+
         try {
-            NotificationManagerCompat.from(context).notify(name.hashCode(), notification)
-        } catch (_: SecurityException) {
-            // Notification permission may be denied; scheduling must continue regardless.
+            managerCompat.notify(notificationId(kind, name), notification)
+        } catch (error: SecurityException) {
+            // Notification permission may be denied; alarm scheduling must continue regardless.
+            Log.i("InshirahAlarms", "Notification permission is unavailable.", error)
         }
+    }
+
+    /** Creates all channel variants early so users can tune each category in Android settings. */
+    fun ensureNotificationChannels(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val appContext = context.applicationContext
+        val manager = appContext.getSystemService(NotificationManager::class.java)
+        listOf(Kind.PRAYER, Kind.ADHKAR).forEach { kind ->
+            listOf(false, true).forEach { sound ->
+                listOf(false, true).forEach { vibration ->
+                    ensureChannel(
+                        appContext,
+                        manager,
+                        kind,
+                        PrayerSettings(
+                            notificationSoundEnabled = sound,
+                            notificationVibrationEnabled = vibration
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    private fun ensureChannel(
+        context: Context,
+        manager: NotificationManager,
+        kind: Kind,
+        settings: PrayerSettings
+    ): String {
+        val sound = settings.notificationSoundEnabled
+        val vibration = settings.notificationVibrationEnabled
+        val category = if (kind == Kind.PRAYER) "prayer" else "adhkar"
+        val soundPart = if (sound) "sound" else "silent"
+        val vibrationPart = if (vibration) "vibrate" else "still"
+        val channelId = "inshirah_${category}_${soundPart}_${vibrationPart}"
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(channelId) == null) {
+            val title = if (kind == Kind.PRAYER) "تنبيهات الصلاة" else "تنبيهات الأذكار"
+            val channel = NotificationChannel(channelId, "$title • ${channelDescription(sound, vibration)}", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = if (kind == Kind.PRAYER) "تذكيرات مواقيت الصلوات حسب إعداداتك." else "تذكيرات الأذكار اليومية حسب إعداداتك."
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                enableVibration(vibration)
+                if (vibration) vibrationPattern = longArrayOf(0L, 220L, 100L, 220L)
+                val audioAttributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                val soundUri = if (sound) RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) else null
+                setSound(soundUri, audioAttributes)
+            }
+            manager.createNotificationChannel(channel)
+        }
+        return channelId
+    }
+
+    private fun channelDescription(sound: Boolean, vibration: Boolean): String = when {
+        sound && vibration -> "صوت واهتزاز"
+        sound -> "صوت فقط"
+        vibration -> "اهتزاز فقط"
+        else -> "صامت"
+    }
+
+    private fun notificationId(kind: Kind, name: String): Int = 31 * kind.ordinal + name.hashCode()
+
+    private companion object {
+        const val OPEN_APP_REQUEST_CODE = 30
     }
 }

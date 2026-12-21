@@ -10,6 +10,7 @@ import java.time.ZoneId
 enum class Kind { PRAYER, SUNRISE, ADHKAR }
 data class Event(val name: String, val millis: Long, val kind: Kind)
 
+/** Pure scheduling rules. Displayed timetable events are independent from reminder preferences. */
 object Schedule {
     fun eventsFor(
         daysFromToday: Int,
@@ -56,6 +57,43 @@ object Schedule {
         ).sortedBy { it.millis }
     }
 
+    /** Returns only enabled reminders; sunrise is a timetable event, never a notification. */
+    fun remindersFor(date: LocalDate, settings: PrayerSettings): List<Event> =
+        eventsFor(date, settings).filter { isReminderEnabled(it, settings) }
+
+    fun isReminderEnabled(kind: Kind, name: String, settings: PrayerSettings): Boolean =
+        isReminderEnabled(Event(name, 0L, kind), settings)
+
+    private fun isReminderEnabled(event: Event, settings: PrayerSettings): Boolean = when (event.kind) {
+        Kind.SUNRISE -> false
+        Kind.PRAYER -> settings.prayerRemindersEnabled && when (event.name) {
+            "الفجر" -> settings.fajrReminderEnabled
+            "الظهر" -> settings.dhuhrReminderEnabled
+            "العصر" -> settings.asrReminderEnabled
+            "المغرب" -> settings.maghribReminderEnabled
+            "العشاء" -> settings.ishaReminderEnabled
+            else -> false
+        }
+        Kind.ADHKAR -> settings.adhkarRemindersEnabled && when (event.name) {
+            "أذكار الصباح" -> settings.morningAdhkarReminderEnabled
+            "أذكار المساء" -> settings.eveningAdhkarReminderEnabled
+            "أذكار النوم" -> settings.sleepAdhkarReminderEnabled
+            else -> false
+        }
+    }
+
+    fun nextReminder(
+        settings: PrayerSettings,
+        now: Long = System.currentTimeMillis(),
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): Event? = (0..3).asSequence()
+        .flatMap { day ->
+            val date = java.time.Instant.ofEpochMilli(now).atZone(zoneId).toLocalDate().plusDays(day.toLong())
+            remindersFor(date, settings).asSequence()
+        }
+        .firstOrNull { it.millis > now }
+
+    /** The Home page uses this for the complete timetable, including the next non-reminder event. */
     fun next(settings: PrayerSettings, now: Long = System.currentTimeMillis(), zoneId: ZoneId = ZoneId.systemDefault()): Event? =
         (0..2).asSequence()
             .flatMap { eventsFor(it, settings, now, zoneId).asSequence() }

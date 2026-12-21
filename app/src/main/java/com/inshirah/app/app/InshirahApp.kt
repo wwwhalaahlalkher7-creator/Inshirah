@@ -7,10 +7,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.saveable.rememberSaveable
-import android.Manifest
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,16 +62,6 @@ fun InshirahApp() {
     var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
     val holder = rememberSaveableStateHolder()
     BackHandler(enabled = selectedIndex != 0) { selectedIndex = 0 }
-    val notificationPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { /* The app remains usable when notification permission is denied. */ }
-
-    LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= 33) {
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-
     Scaffold(
             containerColor = BrandPalette.Gray,
             topBar = { BrandTopBar(currentTitle = destinations[selectedIndex].label) },

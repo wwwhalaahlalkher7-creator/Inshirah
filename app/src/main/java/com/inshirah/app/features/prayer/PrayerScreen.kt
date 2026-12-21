@@ -244,6 +244,8 @@ fun PrayerScreen(modifier: Modifier = Modifier) {
                 MutedNote("يعرض إنشراح الأوقات حسب المنطقة الزمنية المضبوطة على الهاتف؛ اتركها تلقائية لتطابق موقعك. وقد تختلف النتائج دقائق عن التقويم المحلي، خصوصاً أم القرى في رمضان حيث قد تعتمد الجهات الرسمية تعديلاً إضافياً للعشاء.")
             }
         }
+
+        NotificationSettingsCard(settings = settings, repository = repository)
     }
 
     if (showManualDialog) {

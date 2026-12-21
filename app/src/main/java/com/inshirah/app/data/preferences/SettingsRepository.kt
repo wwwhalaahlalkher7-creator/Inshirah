@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -36,7 +37,19 @@ data class PrayerSettings(
     val locationName: String = "",
     val method: Method = Method.MWL,
     val madhab: Madhab = Madhab.SHAFI,
-    val highLatitudePolicy: HighLatitudePolicy = HighLatitudePolicy.AUTO
+    val highLatitudePolicy: HighLatitudePolicy = HighLatitudePolicy.AUTO,
+    val prayerRemindersEnabled: Boolean = true,
+    val fajrReminderEnabled: Boolean = true,
+    val dhuhrReminderEnabled: Boolean = true,
+    val asrReminderEnabled: Boolean = true,
+    val maghribReminderEnabled: Boolean = true,
+    val ishaReminderEnabled: Boolean = true,
+    val adhkarRemindersEnabled: Boolean = true,
+    val morningAdhkarReminderEnabled: Boolean = true,
+    val eveningAdhkarReminderEnabled: Boolean = true,
+    val sleepAdhkarReminderEnabled: Boolean = true,
+    val notificationSoundEnabled: Boolean = true,
+    val notificationVibrationEnabled: Boolean = true
 )
 
 class SettingsRepository(context: Context) {
@@ -64,7 +77,19 @@ class SettingsRepository(context: Context) {
                     .getOrDefault(Madhab.SHAFI),
                 highLatitudePolicy = runCatching {
                     HighLatitudePolicy.valueOf(preferences[HIGH_LATITUDE] ?: HighLatitudePolicy.AUTO.name)
-                }.getOrDefault(HighLatitudePolicy.AUTO)
+                }.getOrDefault(HighLatitudePolicy.AUTO),
+                prayerRemindersEnabled = preferences[PRAYER_REMINDERS_ENABLED] ?: true,
+                fajrReminderEnabled = preferences[FAJR_REMINDER_ENABLED] ?: true,
+                dhuhrReminderEnabled = preferences[DHUHR_REMINDER_ENABLED] ?: true,
+                asrReminderEnabled = preferences[ASR_REMINDER_ENABLED] ?: true,
+                maghribReminderEnabled = preferences[MAGHRIB_REMINDER_ENABLED] ?: true,
+                ishaReminderEnabled = preferences[ISHA_REMINDER_ENABLED] ?: true,
+                adhkarRemindersEnabled = preferences[ADHKAR_REMINDERS_ENABLED] ?: true,
+                morningAdhkarReminderEnabled = preferences[MORNING_ADHKAR_REMINDER_ENABLED] ?: true,
+                eveningAdhkarReminderEnabled = preferences[EVENING_ADHKAR_REMINDER_ENABLED] ?: true,
+                sleepAdhkarReminderEnabled = preferences[SLEEP_ADHKAR_REMINDER_ENABLED] ?: true,
+                notificationSoundEnabled = preferences[NOTIFICATION_SOUND_ENABLED] ?: true,
+                notificationVibrationEnabled = preferences[NOTIFICATION_VIBRATION_ENABLED] ?: true
             )
         }
 
@@ -98,6 +123,23 @@ class SettingsRepository(context: Context) {
         dataStore.edit { preferences -> preferences[HIGH_LATITUDE] = policy.name }
     }
 
+    suspend fun updatePrayerRemindersEnabled(enabled: Boolean) = updateBoolean(PRAYER_REMINDERS_ENABLED, enabled)
+    suspend fun updateFajrReminderEnabled(enabled: Boolean) = updateBoolean(FAJR_REMINDER_ENABLED, enabled)
+    suspend fun updateDhuhrReminderEnabled(enabled: Boolean) = updateBoolean(DHUHR_REMINDER_ENABLED, enabled)
+    suspend fun updateAsrReminderEnabled(enabled: Boolean) = updateBoolean(ASR_REMINDER_ENABLED, enabled)
+    suspend fun updateMaghribReminderEnabled(enabled: Boolean) = updateBoolean(MAGHRIB_REMINDER_ENABLED, enabled)
+    suspend fun updateIshaReminderEnabled(enabled: Boolean) = updateBoolean(ISHA_REMINDER_ENABLED, enabled)
+    suspend fun updateAdhkarRemindersEnabled(enabled: Boolean) = updateBoolean(ADHKAR_REMINDERS_ENABLED, enabled)
+    suspend fun updateMorningAdhkarReminderEnabled(enabled: Boolean) = updateBoolean(MORNING_ADHKAR_REMINDER_ENABLED, enabled)
+    suspend fun updateEveningAdhkarReminderEnabled(enabled: Boolean) = updateBoolean(EVENING_ADHKAR_REMINDER_ENABLED, enabled)
+    suspend fun updateSleepAdhkarReminderEnabled(enabled: Boolean) = updateBoolean(SLEEP_ADHKAR_REMINDER_ENABLED, enabled)
+    suspend fun updateNotificationSoundEnabled(enabled: Boolean) = updateBoolean(NOTIFICATION_SOUND_ENABLED, enabled)
+    suspend fun updateNotificationVibrationEnabled(enabled: Boolean) = updateBoolean(NOTIFICATION_VIBRATION_ENABLED, enabled)
+
+    private suspend fun updateBoolean(key: androidx.datastore.preferences.core.Preferences.Key<Boolean>, enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[key] = enabled }
+    }
+
     private companion object {
         val LATITUDE = floatPreferencesKey("lat")
         val LONGITUDE = floatPreferencesKey("lon")
@@ -105,5 +147,17 @@ class SettingsRepository(context: Context) {
         val METHOD = stringPreferencesKey("method")
         val MADHAB = stringPreferencesKey("madhab")
         val HIGH_LATITUDE = stringPreferencesKey("high_latitude_policy")
+        val PRAYER_REMINDERS_ENABLED = booleanPreferencesKey("prayer_reminders_enabled")
+        val FAJR_REMINDER_ENABLED = booleanPreferencesKey("fajr_reminder_enabled")
+        val DHUHR_REMINDER_ENABLED = booleanPreferencesKey("dhuhr_reminder_enabled")
+        val ASR_REMINDER_ENABLED = booleanPreferencesKey("asr_reminder_enabled")
+        val MAGHRIB_REMINDER_ENABLED = booleanPreferencesKey("maghrib_reminder_enabled")
+        val ISHA_REMINDER_ENABLED = booleanPreferencesKey("isha_reminder_enabled")
+        val ADHKAR_REMINDERS_ENABLED = booleanPreferencesKey("adhkar_reminders_enabled")
+        val MORNING_ADHKAR_REMINDER_ENABLED = booleanPreferencesKey("morning_adhkar_reminder_enabled")
+        val EVENING_ADHKAR_REMINDER_ENABLED = booleanPreferencesKey("evening_adhkar_reminder_enabled")
+        val SLEEP_ADHKAR_REMINDER_ENABLED = booleanPreferencesKey("sleep_adhkar_reminder_enabled")
+        val NOTIFICATION_SOUND_ENABLED = booleanPreferencesKey("notification_sound_enabled")
+        val NOTIFICATION_VIBRATION_ENABLED = booleanPreferencesKey("notification_vibration_enabled")
     }
 }

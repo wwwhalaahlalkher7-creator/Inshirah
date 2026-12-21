@@ -23,6 +23,7 @@ class InshirahApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        Alarms.ensureNotificationChannels(this)
         applicationScope.launch {
             try {
                 // Accessing DataStore completes the selected legacy settings migration first.

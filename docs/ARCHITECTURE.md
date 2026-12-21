@@ -1,4 +1,4 @@
-# Inshirah architecture — v0.5.0
+# Inshirah architecture — v0.7.0
 
 The app remains a single Android module with feature-first packages.
 
@@ -14,7 +14,8 @@ com.inshirah.app
 │   ├── local/                   # Room entities, DAO, database
 │   ├── migration/               # One-time legacy data migration
 │   ├── preferences/             # Preferences DataStore settings
-│   └── repository/              # Personal and adhkar progress repositories
+│   ├── repository/              # Personal and adhkar progress repositories
+│   └── security/                 # Personal-area PIN configuration and lockout
 ├── domain/
 │   ├── personal/                # Personal records and binary codec
 │   ├── prayer/                  # Adhan Kotlin calculation adapter and models
@@ -23,7 +24,7 @@ com.inshirah.app
 ├── features/
 │   ├── prayer/                  # Prayer settings and sensor-driven Qibla compass
 │   └── ...
-└── notifications/               # AlarmManager and receiver
+└── notifications/               # AlarmManager, notification channels, and system-event receiver
 ```
 
 ## Prayer calculation
@@ -44,7 +45,7 @@ com.inshirah.app
 
 ## Storage ownership
 
-- Preferences DataStore owns coordinates, location label, calculation method, Asr madhab, and high-latitude policy.
+- Preferences DataStore owns coordinates, location label, calculation method, Asr madhab, high-latitude policy, independent prayer/adhkar reminder switches, and sound/vibration preferences.
 - Room owns daily adhkar progress and an encrypted personal-vault row.
 - Menstrual-cycle dates and qada balance remain AES-256-GCM encrypted using Android Keystore.
 - Existing `lat`, `lon`, and `method` migration keys retain their old names and values; additional settings are additive.
@@ -65,3 +66,23 @@ com.inshirah.app
 - `TasbihCounterRepository` stores built-in and user-created counters in Room. Counter increments/decrements are SQL updates, so taps are serialized at the database layer and remain persistent.
 - `TasbihCounterRules` validates names/targets and provides arithmetic used by unit tests. Targets are personal tracking goals, not religious prescriptions.
 - Room schema v2 is reached through the explicit 1→2 migration. Existing tables are left intact.
+
+
+## Personal tracking and privacy (v0.6.0)
+
+- The existing Room `personal_vault` BLOB remains the only persistence row for cycle and qada records. Payloads are encrypted with AES-256-GCM before insertion; the new binary codec v2 includes a dated qada-change log and continues to decode v1 payloads. No Room schema migration is required.
+- Cycle entries support dated historical records, corrections, deletion, and overlap validation. The calendar derives actual recorded dates from the encrypted history. Estimates are shown only after at least two recent consecutive valid start-to-start intervals; an irregular gap resets the recent sample. Estimates are displayed as a window rather than a precise prediction.
+- Qada increases and completions are explicit user actions. Cycle length is never automatically interpreted as an amount of qada.
+- `PersonalLockRepository` stores a salted HMAC verifier in Preferences DataStore. The HMAC key is generated inside Android Keystore and is non-exportable. Failed attempts are rate-limited with progressive delays after five failures.
+- The PIN is a local UI access gate for the personal tab; AES-GCM continues to protect the records at rest. PIN setup is disabled once a PIN exists; change and disable operations verify the current PIN and are serialized. The screen relocks on tab disposal and activity `ON_STOP`, resolving the host activity through wrapped Compose contexts. This gate does not claim to protect a rooted/compromised OS or replace the device lock screen.
+- The Home screen does not read or display cycle-active state. The notification scheduler does not read the personal vault or suppress prayer reminders based on cycle records; reminder delivery follows the user's explicit settings.
+
+
+## Local notification lifecycle (v0.7.0)
+
+- `Schedule.eventsFor` remains the complete timetable source for UI. `Schedule.remindersFor` filters that timetable using the user's independent reminder switches and never treats sunrise as a notification.
+- `Alarms` stores only the next enabled event in `AlarmManager`. When it fires, the receiver checks the current setting again (so a stale queued alarm cannot bypass a switch that was turned off), posts the notification if permitted, then calculates the next event.
+- Prayer reminders and adhkar reminders have separate notification channels. Each category has sound/vibration channel variants because Android does not allow an app to change an existing channel's sound or vibration configuration after creation. The default notification ringtone is used unless the user changes the channel in Android settings.
+- `POST_NOTIFICATIONS` is requested from the reminder settings card only on Android 13+. `SCHEDULE_EXACT_ALARM` special access can be opened from the same card on Android 12+; without it, the scheduler uses `setAndAllowWhileIdle`, which may be delayed by the OS.
+- The receiver recalculates on boot, package replacement, wall-clock date/time changes, timezone changes, and exact-alarm permission grants. No backend, network request, WorkManager dependency, or extra third-party library is required.
+- Morning adhkar are scheduled 30 minutes after Fajr, evening adhkar 30 minutes after Asr, and sleep adhkar 60 minutes after Isha. Their individual notifications can be switched off independently.

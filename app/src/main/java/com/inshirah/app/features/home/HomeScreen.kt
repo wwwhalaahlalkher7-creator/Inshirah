@@ -44,8 +44,6 @@ import com.inshirah.app.core.designsystem.ScreenPage
 import com.inshirah.app.core.designsystem.SectionTitle
 import com.inshirah.app.data.preferences.PrayerSettings
 import com.inshirah.app.data.preferences.SettingsRepository
-import com.inshirah.app.data.repository.PersonalRepository
-import com.inshirah.app.data.repository.PersonalVaultState
 import com.inshirah.app.domain.schedule.Kind
 import com.inshirah.app.domain.schedule.Schedule
 import kotlinx.coroutines.delay
@@ -61,9 +59,7 @@ private fun formatToday() = SimpleDateFormat("EEEE، d MMMM yyyy", arabicLocale)
 fun HomeScreen(modifier: Modifier = Modifier, onOpenPrayer: () -> Unit = {}) {
     val context = LocalContext.current
     val settingsRepository = remember(context) { SettingsRepository(context) }
-    val personalRepository = remember(context) { PersonalRepository(context) }
     val settings by settingsRepository.settings.collectAsState(initial = PrayerSettings())
-    val personalState by personalRepository.state.collectAsState(initial = PersonalVaultState())
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     LaunchedEffect(Unit) {
@@ -77,7 +73,6 @@ fun HomeScreen(modifier: Modifier = Modifier, onOpenPrayer: () -> Unit = {}) {
         Schedule.eventsFor(0, settings, now).filter { it.kind != Kind.ADHKAR }
     }
     val nextEvent = remember(settings, now / 1_000) { Schedule.next(settings, now) }
-    val periodActive = personalState.records?.isPeriodActive == true
 
     ScreenPage(modifier.verticalScroll(rememberScrollState())) {
         ScreenHeading("يومك في إنشراح", formatToday())
@@ -101,9 +96,6 @@ fun HomeScreen(modifier: Modifier = Modifier, onOpenPrayer: () -> Unit = {}) {
                         Text("عند ${formatClock(nextEvent.millis)}", color = BrandPalette.Black, fontSize = 14.sp)
                     }
                     else -> Text("لا توجد مواعيد قادمة محسوبة", color = BrandPalette.Black)
-                }
-                if (periodActive) {
-                    Text(color = BrandPalette.Black, fontSize = 12.sp, text = "وضع المتابعة الشخصية نشط: تذكيرات الصلاة متوقفة وتبقى تذكيرات الأذكار.")
                 }
             }
         }
