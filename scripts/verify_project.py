@@ -34,12 +34,12 @@ def main() -> int:
     require('namespace = "com.inshirah.app"' in app, "Android namespace changed unexpectedly")
     require('applicationId = "com.inshirah.app"' in app, "Application ID changed unexpectedly")
     require(re.search(r"\bminSdk\s*=\s*26\b", app) is not None, "minSdk must remain 26 (Android 8.0)")
-    compile_sdk_37_0 = re.search(
-        r"compileSdk\s*\{\s*version\s*=\s*release\(37\)\s*\{\s*minorApiLevel\s*=\s*0\s*\}\s*\}",
+    compile_sdk_37_2 = re.search(
+        r"compileSdk\s*\{\s*version\s*=\s*release\(37\)\s*\{\s*minorApiLevel\s*=\s*2\s*\}\s*\}",
         app,
         re.DOTALL,
     )
-    require(compile_sdk_37_0 is not None, "compileSdk must target Android 17 API 37.0")
+    require(compile_sdk_37_2 is not None, "compileSdk must target Android 17 API 37.2")
     require(re.search(r"\btargetSdk\s*=\s*36\b", app) is not None, "targetSdk must remain 36")
 
     arm32 = '"armeabi-v7a"' in app
@@ -73,7 +73,7 @@ def main() -> int:
 
     require("chmod +x gradlew" in wrapper_bootstrap, "Wrapper bootstrap must make gradlew executable")
 
-    print("Inshirah project policy check passed: v0.1.1; minSdk 26; compileSdk 37.0; targetSdk 36; ARM32+ARM64; AGP 9.4.1; Gradle 9.8.1; Kotlin 2.5.0; bash-safe wrapper bootstrap")
+    print("Inshirah project policy check passed: v0.1.1; minSdk 26; compileSdk 37.2; targetSdk 36; ARM32+ARM64; AGP 9.4.1; Gradle 9.8.1; Kotlin 2.5.0; bash-safe wrapper bootstrap")
     return 0
 
 

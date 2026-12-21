@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1 — Compose compile SDK metadata fix
+
+- Updated compileSdk from Android 17 API 37.0 to Android 17 QPR2 API 37.2 because Compose 1.13.1 AAR metadata requires compile SDK 37.1 or newer.
+- Updated both GitHub Actions workflows to install `platforms;android-37.2`.
+- Kept `targetSdk = 36` and `minSdk = 26`; no change to runtime target behavior or Android 8 support.
+- Updated build metadata, policy verification, and documentation to enforce the new compile SDK level.
+
 ## 0.1.1 — Foundation and build pipeline
 
 - Added a centralized Gradle Version Catalog.

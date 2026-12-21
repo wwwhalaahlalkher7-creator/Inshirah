@@ -8,11 +8,11 @@ val appVersionCode = providers.gradleProperty("appVersionCode").get().toInt()
 
 android {
     namespace = "com.inshirah.app"
-    // Android 17 API 37.0 is pinned explicitly; AGP 9.4 supports API 37.
+    // Android 17 QPR2 API 37.2 is required by the pinned Compose 1.13.1 artifacts; AGP 9.4.0 or newer is required for API 37.2.
     // Build Tools 36.0.0 is the version required by the AGP 9.4 toolchain.
     compileSdk {
         version = release(37) {
-            minorApiLevel = 0
+            minorApiLevel = 2
         }
     }
     buildToolsVersion = "36.0.0"

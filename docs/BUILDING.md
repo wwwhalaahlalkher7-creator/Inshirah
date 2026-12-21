@@ -9,14 +9,14 @@
 | Kotlin / Compose compiler plugin | 2.5.0 |
 | JDK | 17 |
 | Compose BOM | 2026.12.00 |
-| Android compile SDK | 37.0 (API 37, minor 0) |
+| Android compile SDK | 37.2 (Android 17 QPR2, API 37, minor 2) |
 | Android Build Tools | 36.0.0 |
 | Android target SDK | 36 |
 | Android minimum SDK | 26 (Android 8.0) |
 
 The previous configuration requested AGP `9.6.0`, but that stable plugin marker was not available from the configured repositories; Gradle therefore failed while resolving `com.android.application`. This project now pins AGP `9.4.1`, a published stable version, and keeps Kotlin `2.5.0` because Kotlin's published compatibility table lists AGP through `9.4.1` and Gradle through `9.8.1`. AGP 9.4 requires Gradle 9.6.0 or newer, uses JDK 17, and supports compile SDK API 37. The selected Gradle 9.8.1 satisfies both constraints. AGP 9.4's default Android Build Tools version is `36.0.0`.
 
-Android 17 API 37.0 is installed from the SDK package `platforms;android-37.0`, and the Gradle DSL pins `minorApiLevel = 0` to match it.
+Android 17 QPR2 API 37.2 is installed from the SDK package `platforms;android-37.2`, and the Gradle DSL pins `minorApiLevel = 2` to match it. AGP 9.4.0 or newer is required for API 37.2. This is required by the Compose 1.13.1 artifacts in BOM `2026.12.00`, whose AAR metadata requires compile SDK 37.1 or later. API 37.2 satisfies that requirement while keeping `targetSdk = 36` and `minSdk = 26`; this changes the compile-time platform, not the app’s minimum supported Android version or runtime target behavior.
 
 Official references:
 
@@ -49,7 +49,7 @@ app/build/outputs/apk/debug/app-debug.apk
 
 ## First GitHub Actions run
 
-The original source archive did not contain the Gradle Wrapper JAR or launcher scripts. Both workflows call the bootstrap script as `bash scripts/ensure-gradle-wrapper.sh` rather than executing it directly. This is intentional: GitHub checkouts and ZIP-based uploads can record the script as mode `100644`, which otherwise causes `Permission denied` (exit code 126). The script is also marked executable for local convenience. The workflows install SDK package `platforms;android-37.0` and Build Tools `36.0.0`, install Gradle 9.8.1, generate the official Wrapper using Gradle's `wrapper` task, verify its published JAR and distribution checksums, and then build through `./gradlew`. They upload the generated wrapper files as the `inshirah-gradle-wrapper` artifact. Download that artifact and add its files to the repository root so local builds and later CI runs use the same committed wrapper.
+The original source archive did not contain the Gradle Wrapper JAR or launcher scripts. Both workflows call the bootstrap script as `bash scripts/ensure-gradle-wrapper.sh` rather than executing it directly. This is intentional: GitHub checkouts and ZIP-based uploads can record the script as mode `100644`, which otherwise causes `Permission denied` (exit code 126). The script is also marked executable for local convenience. The workflows install SDK package `platforms;android-37.2` and Build Tools `36.0.0`, install Gradle 9.8.1, generate the official Wrapper using Gradle's `wrapper` task, verify its published JAR and distribution checksums, and then build through `./gradlew`. They upload the generated wrapper files as the `inshirah-gradle-wrapper` artifact. Download that artifact and add its files to the repository root so local builds and later CI runs use the same committed wrapper.
 
 ## GitHub Actions workflows
 

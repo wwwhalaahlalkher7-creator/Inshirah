@@ -8,7 +8,7 @@
 
 - Kotlin + Jetpack Compose.
 - Android 8.0 (API 26) كحد أدنى.
-- `compileSdk = 37.0` و`targetSdk = 36` (Android 17 API 37.0).
+- `compileSdk = 37.2` و`targetSdk = 36` (Android 17 QPR2 API 37.2؛ يتطلب AGP 9.4.0 أو أحدث).
 - سياسة المعماريات للمكتبات الأصلية: ARM32 (`armeabi-v7a`) وARM64 (`arm64-v8a`) فقط.
 - لا يوجد Backend أو API مدفوع مطلوب للوظائف الأساسية.
 - إصدار التطوير الحالي: `0.1.1`، ورمز الإصدار `2`.
@@ -24,7 +24,7 @@
 
 ## ملاحظة Android 17 SDK
 
-تُثبّت منصة Android 17 في SDK Manager باسم الحزمة `platforms;android-37.0`، وليس `platforms;android-37`. ويحدد Gradle `minorApiLevel = 0` صراحةً حتى يطابق إعداد البناء اسم المنصة المثبتة.
+تُثبّت منصة Android 17 QPR2 في SDK Manager باسم الحزمة `platforms;android-37.2`. ويحدد Gradle `minorApiLevel = 2` صراحةً حتى يطابق إعداد البناء اسم المنصة المثبتة. هذا مطلوب لأن Compose 1.13.1 يطلب compile SDK 37.1 أو أحدث؛ اخترنا 37.2 بدلاً من الرجوع بإصدار Compose.
 
 ## الحالة الحالية
 
