@@ -1,6 +1,6 @@
 # Building Inshirah
 
-## Toolchain pinned for v0.1.1
+## Toolchain pinned for v0.2.0
 
 | Component | Version |
 |---|---:|
@@ -56,7 +56,7 @@ The original source archive did not contain the Gradle Wrapper JAR or launcher s
 - `Android CI`: runs on pushes, pull requests, or manual dispatch. It validates the project policy, runs unit tests, Android Lint, and a debug build.
 - `Build Inshirah APK`: manual workflow (`Actions` → `Build Inshirah APK` → `Run workflow`). It runs tests and lint, builds the debug APK, calculates SHA-256, and uploads the build files as an artifact.
 
-Before invoking Gradle, both workflows run `python3 scripts/verify_project.py` to enforce the pinned app ID, Android SDK levels, ARM ABI policy, and build-tool versions. The v0.1.1 manual workflow produces a debug APK. Release signing and production release artifacts are intentionally deferred to the stable-release phase.
+Before invoking Gradle, both workflows run `python3 scripts/verify_project.py` to enforce the pinned app ID, Android SDK levels, ARM ABI policy, and build-tool versions. The v0.2.0 manual workflow produces a debug APK. Release signing and production release artifacts are intentionally deferred to the stable-release phase.
 
 ## Why AGP 9 uses built-in Kotlin
 

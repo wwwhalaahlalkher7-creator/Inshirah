@@ -1,38 +1,39 @@
 # إنشراح — Inshirah
 
-**Version 0.1.1 — Foundation and build pipeline**
+تطبيق Android أصلي يساعد على متابعة مواقيت الصلاة والأذكار وبعض أدوات المتابعة الشخصية، مع أولوية للعمل دون اتصال واحترام خصوصية المستخدم.
 
-إنشراح تطبيق Android أصلي قيد التطوير، يجمع مواقيت الصلاة والقبلة والأذكار والمتابعة الشخصية والبحث المحلي. فلسفة المشروع هي العمل دون إنترنت للوظائف الأساسية، وتقليل الاعتماديات، واحترام خصوصية المستخدم.
+## Current development version
 
-## التقنية والتوافق
+- Version: `0.2.0` (version code `3`)
+- Application ID: `com.inshirah.app`
+- Language/UI: Kotlin + Jetpack Compose
+- Architecture: single-module, feature-first packages
+- Minimum Android: 8.0 (API 26)
+- Target SDK: 36
+- Compile SDK: Android 17 API 37.2
+- Native ABI policy: ARM32 `armeabi-v7a` + ARM64 `arm64-v8a`
 
-- Kotlin + Jetpack Compose.
-- Android 8.0 (API 26) كحد أدنى.
-- `compileSdk = 37.2` و`targetSdk = 36` (Android 17 QPR2 API 37.2؛ يتطلب AGP 9.4.0 أو أحدث).
-- سياسة المعماريات للمكتبات الأصلية: ARM32 (`armeabi-v7a`) وARM64 (`arm64-v8a`) فقط.
-- لا يوجد Backend أو API مدفوع مطلوب للوظائف الأساسية.
-- إصدار التطوير الحالي: `0.1.1`، ورمز الإصدار `2`.
+## Brand identity
 
-## البناء
+- 60% gray: `#636363`
+- 30% black: `#000000`
+- 10% accent gradient: `#A576AD` → `#FF7BE1`
 
-راجع [`docs/BUILDING.md`](docs/BUILDING.md) لمعرفة نسخ الأدوات وأوامر البناء وطريقة استخدام GitHub Actions.
+All brand colors are centralized in `core/designsystem/BrandPalette.kt`.
 
-- `Android CI`: فحص سياسة المشروع، واختبارات الوحدة، وAndroid Lint، وبناء Debug.
-- `Build Inshirah APK`: تشغيل يدوي لبناء APK تجريبي ورفعه كـ Artifact.
+## Project layout
 
-**ملاحظة حول Gradle Wrapper:** الأرشيف الأصلي لم يتضمن ملفات Gradle Wrapper. لذلك ينشئ GitHub Actions الـ Wrapper الرسمي باستخدام Gradle 9.8.1 في بداية كل تشغيل، ويتحقق من بصمة ملف JAR. يُستدعى سكربت التهيئة عبر `bash` حتى لا يعتمد CI على صلاحية التنفيذ (executable bit) التي قد تضيع عند رفع الملفات أو استخراج ZIP، ثم يُبنى المشروع عبر `./gradlew`. تُرفع الملفات الناتجة أيضاً كـ Artifact باسم `inshirah-gradle-wrapper` لاستخدامها محلياً اختيارياً. إضافة هذه الملفات إلى المستودع موصى بها للبناء المحلي، لكنها ليست شرطاً لتشغيل GitHub Actions في المرات التالية.
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the package map and ownership boundaries.
 
-## ملاحظة Android 17 SDK
+## Build
 
-تُثبّت منصة Android 17 QPR2 في SDK Manager باسم الحزمة `platforms;android-37.2`. ويحدد Gradle `minorApiLevel = 2` صراحةً حتى يطابق إعداد البناء اسم المنصة المثبتة. هذا مطلوب لأن Compose 1.13.1 يطلب compile SDK 37.1 أو أحدث؛ اخترنا 37.2 بدلاً من الرجوع بإصدار Compose.
+See [`docs/BUILDING.md`](docs/BUILDING.md). The repository's CI workflow runs unit tests, Android Lint, and a debug APK build. The manual APK workflow uploads the APK, SHA-256 checksum, and build metadata as an Actions artifact.
 
-## الحالة الحالية
+## Important current limitations
 
-- `scripts/verify_project.py` يمنع الانحراف غير المقصود عن إصدار التطبيق، وحد Android الأدنى، والمعماريات، وإصدارات أدوات البناء.
-
-هذا إصدار تأسيسي. تمت إضافة تجهيزات البناء والاختبارات الأولية، لكن لا يمكن وصف التطبيق بأنه جاهز للنشر قبل نجاح GitHub Actions وتشغيل اختبارات على أجهزة Android فعلية.
-
-## المراجع
-
-- المشاريع المرجعية وتوصيات التراخيص: [`docs/OPEN_SOURCE_REFERENCES.md`](docs/OPEN_SOURCE_REFERENCES.md).
-- سجل التغييرات: [`CHANGELOG.md`](CHANGELOG.md).
+- Existing personal tracking data still uses the v0.1.1 SharedPreferences keys. Storage migration and encryption are scheduled for v0.3.0.
+- Adhkar counter progress is currently screen-memory state and is not persistent yet.
+- The Qibla screen currently presents a calculated bearing, not a sensor-driven compass.
+- Bundled adhkar wording and counts require source verification before a public stable release.
+- Prayer-calculation accuracy and extreme-latitude handling still need dedicated validation before v1.0.0.
+- The app does not require a backend for its core current functions.

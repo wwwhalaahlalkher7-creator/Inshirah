@@ -1,9 +1,15 @@
-package com.inshirah.app
+package com.inshirah.app.data.content
 
-data class Zikr(val id: Int, val category: String, val text: String, val count: Int, val tags: String)
+data class Zikr(
+    val id: Int,
+    val category: String,
+    val text: String,
+    val count: Int,
+    val tags: String
+)
 
-/** Starter content: verify wording against an authentic source (e.g. Hisn al-Muslim) before release. */
-object Data {
+/** Starter content. Wording and counts must be source-checked before public release. */
+object AdhkarData {
     val categories = listOf("الصباح", "المساء", "بعد الصلاة", "النوم")
 
     val adhkar = listOf(
