@@ -1,5 +1,7 @@
 package com.inshirah.app.core.designsystem
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.runtime.*
@@ -58,20 +60,22 @@ fun ScreenHeading(title: String, subtitle: String) {
 fun DarkCard(
     modifier: Modifier = Modifier,
     delayMs: Int = 0,
+    brush: Brush? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
     val enter = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { enter.animateTo(1f, tween(450, delayMs, FastOutSlowInEasing)) }
+    LaunchedEffect(Unit) { enter.animateTo(1f, tween(350, delayMs, FastOutSlowInEasing)) }
     val shape = RoundedCornerShape(22.dp)
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .graphicsLayer { alpha = enter.value; translationY = (1f - enter.value) * 40.dp.toPx() }
+            .graphicsLayer { alpha = enter.value; translationY = (1f - enter.value) * 16.dp.toPx() }
             .clip(shape)
+            .then(if (brush != null) Modifier.background(brush) else Modifier)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = BrandPalette.Black),
+        colors = CardDefaults.cardColors(containerColor = if (brush != null) Color.Transparent else BrandPalette.Black),
         content = content
     )
 }

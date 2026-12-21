@@ -1,5 +1,14 @@
 package com.inshirah.app.features.search
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,7 +46,7 @@ private fun formatClock(millis: Long) =
 fun AssistantScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val prefs = remember { Prefs(context) }
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     val normalizedQuery = SmartSearch.norm(query)
     val asksForNext = normalizedQuery.contains("القادم") || normalizedQuery.contains("متي") || normalizedQuery.contains("متى")
     val results = remember(query) {
@@ -52,8 +61,25 @@ fun AssistantScreen(modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth(),
             label = { Text("ماذا تبحث عنه؟") },
             placeholder = { Text("مثال: ذكر قبل النوم أو الصلاة القادمة") },
-            singleLine = false
+            singleLine = true,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+            trailingIcon = {
+                if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
+                    Icon(Icons.Filled.Clear, contentDescription = "مسح")
+                }
+            }
         )
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("الصلاة القادمة", "نوم", "صباح", "استغفار", "ضيق").forEach { word ->
+                SuggestionChip(
+                    onClick = { query = word },
+                    label = { Text(word) },
+                    colors = SuggestionChipDefaults.suggestionChipColors(
+                        containerColor = BrandPalette.Black, labelColor = BrandPalette.White
+                    )
+                )
+            }
+        }
         if (asksForNext) {
             val next = Schedule.next(prefs)
             if (next != null) {

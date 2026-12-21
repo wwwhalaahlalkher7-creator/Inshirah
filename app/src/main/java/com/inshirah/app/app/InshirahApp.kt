@@ -1,5 +1,6 @@
 package com.inshirah.app.app
 
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.runtime.*
@@ -59,6 +60,7 @@ private val destinations = listOf(
 @Composable
 fun InshirahApp() {
     var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
+    val holder = rememberSaveableStateHolder()
     BackHandler(enabled = selectedIndex != 0) { selectedIndex = 0 }
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -107,18 +109,19 @@ fun InshirahApp() {
             AnimatedContent(
                 targetState = selectedIndex,
                 transitionSpec = {
-                    val direction = if (targetState > initialState) 1 else -1
-                    (slideInHorizontally(tween(350)) { it / 4 * direction } + fadeIn(tween(350))) togetherWith
-                        (slideOutHorizontally(tween(250)) { -it / 4 * direction } + fadeOut(tween(200)))
+                    val direction = if (targetState > initialState) -1 else 1
+                    (slideInHorizontally(tween(420, easing = FastOutSlowInEasing)) { it / 10 * direction } +
+                        fadeIn(tween(320, 90)) + scaleIn(tween(420), initialScale = 0.97f)) togetherWith
+                        fadeOut(tween(120))
                 },
                 label = "screens"
             ) { page ->
-                when (page) {
+                holder.SaveableStateProvider(page) { when (page) {
                     0 -> HomeScreen(modifier)
                     1 -> AdhkarScreen(modifier)
                     2 -> PersonalScreen(modifier)
                     else -> AssistantScreen(modifier)
-                }
+                } }
             }
         }
 }

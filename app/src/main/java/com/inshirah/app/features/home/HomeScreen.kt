@@ -110,22 +110,22 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     ScreenPage(modifier.verticalScroll(rememberScrollState())) {
         ScreenHeading("يومك في إنشراح", formatToday())
 
-        DarkCard(delayMs = 0) {
+        DarkCard(delayMs = 0, brush = BrandPalette.AccentGradient) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 AccentLabel("الموعد القادم")
                 if (nextEvent != null) {
-                    Text(nextEvent.name, color = BrandPalette.White, fontSize = 29.sp, fontWeight = FontWeight.Bold)
+                    Text(nextEvent.name, color = BrandPalette.Black, fontSize = 29.sp, fontWeight = FontWeight.Bold)
                     val remainingSeconds = ((nextEvent.millis - now) / 1_000).coerceAtLeast(0)
                     RollingClock(
                         listOf(remainingSeconds / 3_600, remainingSeconds % 3_600 / 60, remainingSeconds % 60)
                             .joinToString(":") { it.toString().padStart(2, '0') }
                     )
-                    MutedNote(formatClock(nextEvent.millis))
+                    Text("عند ${formatClock(nextEvent.millis)}", color = BrandPalette.Black, fontSize = 14.sp)
                 } else {
-                    Text("لا توجد مواعيد قادمة محسوبة", color = BrandPalette.White)
+                    Text("لا توجد مواعيد قادمة محسوبة", color = BrandPalette.Black)
                 }
                 if (prefs.periodActive) {
-                    MutedNote("وضع المتابعة الشخصية نشط: تذكيرات الصلاة متوقفة وتبقى تذكيرات الأذكار.")
+                    Text(color = BrandPalette.Black, fontSize = 12.sp, text = "وضع المتابعة الشخصية نشط: تذكيرات الصلاة متوقفة وتبقى تذكيرات الأذكار.")
                 }
             }
         }
@@ -201,7 +201,7 @@ private fun RollingClock(value: String) {
                     },
                     label = "digit"
                 ) { digit ->
-                    Text(digit.toString(), color = BrandPalette.GradientEnd, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+                    Text(digit.toString(), color = BrandPalette.Black, fontSize = 40.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

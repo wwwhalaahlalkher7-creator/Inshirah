@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Fixed the API 27 lint error in styles.xml.
+- Smoother, RTL-correct screen transitions; tab state is preserved.
+- Gradient next-prayer card, adhkar progress rings and reset, search suggestions and clear button.
+
 ## 0.3.0
 
 - Fixed the Brush/Color type mismatch in GradientActionButton.

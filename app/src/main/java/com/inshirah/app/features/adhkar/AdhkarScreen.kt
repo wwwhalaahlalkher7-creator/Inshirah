@@ -1,5 +1,11 @@
 package com.inshirah.app.features.adhkar
 
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.runtime.*
@@ -40,7 +46,7 @@ import com.inshirah.app.data.content.AdhkarData
 
 @Composable
 fun AdhkarScreen(modifier: Modifier = Modifier) {
-    var selectedCategory by remember { mutableStateOf(AdhkarData.categories.first()) }
+    var selectedCategory by rememberSaveable { mutableStateOf(AdhkarData.categories.first()) }
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     // Progress is kept for the current day only.
@@ -79,6 +85,11 @@ fun AdhkarScreen(modifier: Modifier = Modifier) {
             color = BrandPalette.GradientEnd,
             trackColor = BrandPalette.Black
         )
+        TextButton(onClick = {
+            val editor = store.edit()
+            visibleAdhkar.forEach { counts[it.id] = 0; editor.remove("z${it.id}") }
+            editor.apply()
+        }) { Text("إعادة العدّ ($done / ${visibleAdhkar.size} مكتمل)", color = BrandPalette.White) }
         visibleAdhkar.forEachIndexed { index, zikr -> key(zikr.id) {
             val completed = (counts[zikr.id] ?: 0).coerceAtMost(zikr.count)
             val remaining = (zikr.count - completed).coerceAtLeast(0)
@@ -95,14 +106,29 @@ fun AdhkarScreen(modifier: Modifier = Modifier) {
             ) {
                 Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(zikr.text, color = BrandPalette.White, fontSize = 19.sp, lineHeight = 34.sp)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            if (remaining == 0) "اكتمل الذكر ✓" else "اضغط لزيادة العدّاد",
+                            if (remaining == 0) "اكتمل الذكر ✓" else "اضغط على البطاقة للعدّ",
                             color = BrandPalette.GradientEnd,
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold
                         )
-                        Text("$remaining / ${zikr.count}", color = BrandPalette.Muted, fontSize = 12.sp)
+                        val ring by animateFloatAsState(completed.toFloat() / zikr.count.coerceAtLeast(1), tween(350), label = "ring")
+                        Box(contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(
+                                progress = { ring },
+                                modifier = Modifier.size(52.dp),
+                                color = BrandPalette.GradientEnd,
+                                trackColor = BrandPalette.SelectedSurface
+                            )
+                            AnimatedContent(remaining, label = "count") { left ->
+                                Text(if (left == 0) "✓" else "$left", color = BrandPalette.White, fontSize = 15.sp)
+                            }
+                        }
                     }
                 }
             }

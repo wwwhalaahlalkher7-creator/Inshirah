@@ -1,5 +1,6 @@
 package com.inshirah.app.features.personal
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -75,7 +76,9 @@ fun PersonalScreen(modifier: Modifier = Modifier) {
         DarkCard {
             Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionTitle("قضاء الصيام")
-                Text("$qadaDays يوم", color = BrandPalette.GradientEnd, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                AnimatedContent(qadaDays, label = "qada") { days ->
+                    Text("$days يوم", color = BrandPalette.GradientEnd, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(onClick = { prefs.qadaDays = qadaDays - 1; refresh++ }, enabled = qadaDays > 0) {
                         Text("− يوم")
@@ -93,6 +96,6 @@ fun PersonalScreen(modifier: Modifier = Modifier) {
             }
         }
         MutedNote("هذا القسم للتسجيل والمتابعة فقط. التوقعات لا تحدد أحكاماً شرعية ولا تستبدل استشارة مختصة.")
-        MutedNote("حماية البيانات بالتشفير والقفل وترحيل التخزين ستكتمل ضمن v0.3.0؛ لا تشاركي الجهاز قبل اكتمال تلك المرحلة.")
+        MutedNote("حماية البيانات بالتشفير والقفل وترحيل التخزين ستأتي في إصدار لاحق؛ لا تشاركي الجهاز قبل اكتمال تلك المرحلة.")
     }
 }
