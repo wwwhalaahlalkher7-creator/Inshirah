@@ -3,6 +3,7 @@
 ## 0.5.1 — Build fix and motion polish
 
 - Fixed compilation: replaced icons absent from material-icons-core and removed an invalid import.
+- CI now runs on JDK 25 so unit tests can load the Adhan library classes (app bytecode stays Java 17).
 - Direction-aware spring screen transitions; calmer navigation and header animation.
 - Cards animate once, respond to presses, and resize smoothly.
 - Highlighted the next prayer; fixed button contrast on the gradient card; smoothed the Qibla needle.
