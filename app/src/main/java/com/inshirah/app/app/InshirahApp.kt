@@ -211,6 +211,16 @@ private fun AutoLocation() {
     val firstRunPrefs = remember(context) { context.getSharedPreferences("inshirah_first_run", android.content.Context.MODE_PRIVATE) }
 
     LaunchedEffect(Unit) {
+        // Android 14+ may require the user to allow the full-screen adhan.
+        if (Build.VERSION.SDK_INT >= 34 && !firstRunPrefs.getBoolean("full_screen_asked", false) &&
+            !context.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()
+        ) {
+            firstRunPrefs.edit().putBoolean("full_screen_asked", true).apply()
+            runCatching {
+                context.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                    android.net.Uri.parse("package:${context.packageName}")))
+            }
+        }
         if (!firstRunPrefs.getBoolean("startup_permissions_requested", false)) {
             val requested = buildList {
                 if (!LocationSync.hasPermission(context)) add(Manifest.permission.ACCESS_COARSE_LOCATION)

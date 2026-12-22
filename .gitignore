@@ -13,3 +13,13 @@ app/src/main/assets/quran_audio/
 khatma-*
 app/src/main/assets/fonts/
 app/src/main/assets/adhan*.ogg
+
+# Secrets and local timing work
+*.jks
+*.keystore
+*.p12
+keystore.properties
+khatma*.zip
+timing-work/
+quran-timing-helper/
+__pycache__/

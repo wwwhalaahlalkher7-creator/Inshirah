@@ -35,6 +35,10 @@ class AdhanService : Service() {
             .setDeleteIntent(stop)
             .setContentIntent(PendingIntent.getActivity(this, 42, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setFullScreenIntent(PendingIntent.getActivity(this, 43,
+                Intent(this, AdhanAlarmActivity::class.java).putExtra(NAME, name),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE), true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setColor(0xFFD96BC4.toInt())
             .build()
@@ -57,10 +61,14 @@ class AdhanService : Service() {
         return START_NOT_STICKY
     }
 
-    override fun onDestroy() { player?.release(); player = null }
+    override fun onDestroy() {
+        player?.release(); player = null
+        sendBroadcast(Intent(ENDED).setPackage(packageName))
+    }
 
     companion object {
-        private const val NAME = "name"
+        const val NAME = "name"
+        const val ENDED = "com.inshirah.app.ADHAN_ENDED"
 
         fun slot(context: Context, fajr: Boolean) = File(context.filesDir, if (fajr) "adhan_fajr" else "adhan")
 

@@ -1,0 +1,87 @@
+name: Quran timings
+
+on:
+  workflow_dispatch:
+    inputs:
+      surahs:
+        description: 'Surah numbers, e.g. 1,112 (or all)'
+        default: '1,112'
+      model:
+        description: 'Whisper model'
+        default: 'large-v3'
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.s.outputs.list }}
+    steps:
+      - id: s
+        env:
+          SURAHS: ${{ inputs.surahs }}
+        run: |
+          python3 -c 'import os,json; v=os.environ["SURAHS"].strip(); print("list="+json.dumps(list(range(1,115)) if v=="all" else [int(x) for x in v.split(",")]))' >> "$GITHUB_OUTPUT"
+
+  align:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        surah: ${{ fromJSON(needs.plan.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cache/whisper
+            ~/.cache/huggingface
+          key: quran-models-${{ inputs.model }}
+      - name: Install tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          git clone https://gitea.com/quraniio/quran-timing-helper.git
+          git -C quran-timing-helper checkout a89d0729f4ee9826dfdfd7353a863998c46e0c73
+          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -r quran-timing-helper/requirements.txt
+      - name: Download the khatma published by prepare-khatma.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download khatma-alzain --pattern khatma-alzain.zip --output khatma.zip
+      - name: Align
+        shell: bash
+        env:
+          MODEL: ${{ inputs.model }}
+          SURAH: ${{ matrix.surah }}
+        run: |
+          mkdir -p result
+          python tools/make_timings.py khatma.zip quran-timing-helper cpu "$SURAH" 2>&1 | tee "result/$SURAH.log"
+          cp app/src/main/assets/timings/*.json result/
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: surah-${{ matrix.surah }}
+          path: result/
+
+  collect:
+    needs: align
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: surah-*
+          path: timings
+          merge-multiple: true
+      - uses: actions/upload-artifact@v6
+        with:
+          name: quran-timings
+          path: timings/
