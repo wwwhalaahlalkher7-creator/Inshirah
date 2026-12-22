@@ -252,7 +252,7 @@ def main() -> int:
     require(source_text.count('getSharedPreferences("inshirah"') == 0,
             "Legacy SharedPreferences access must remain isolated to the migration boundary")
 
-    for token in ("0xFF4A484C", "0xFF000000", "0xFFA576AD", "0xFFFF7BE1"):
+    for token in ("0xFF1F1A24", "0xFF000000", "0xFFA576AD", "0xFFFF7BE1"):
         require(token in palette, f"Approved brand palette token missing: {token}")
 
     print("Inshirah policy check passed: v0.13.0; offline imported Quran audio; Media3 background session; Madani 604-page Mushaf; first-launch permissions; fixed reminder channels; Quran search/bookmarks; legacy personal data preserved; Adhan prayer engine; live Qibla; minSdk 26; ARM32+ARM64; approved 60/30/10 palette")

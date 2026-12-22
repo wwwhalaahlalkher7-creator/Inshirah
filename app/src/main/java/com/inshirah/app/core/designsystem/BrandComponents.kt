@@ -111,7 +111,7 @@ fun GradientActionButton(
             .padding(horizontal = 20.dp, vertical = 13.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, color = if (onGradient) BrandPalette.GradientEnd else BrandPalette.Black, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text(text, color = if (onGradient) BrandPalette.GradientEnd else BrandPalette.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
     }
 }
 

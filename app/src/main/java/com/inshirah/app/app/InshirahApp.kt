@@ -1,5 +1,6 @@
 package com.inshirah.app.app
 
+import androidx.compose.foundation.layout.statusBarsPadding
 import android.Manifest
 import android.app.AlarmManager
 import android.content.Intent
@@ -312,7 +313,7 @@ private fun BrandTopBar(currentTitle: String, onMenu: () -> Unit) {
     }
     androidx.compose.material3.Surface(color = BrandPalette.Black) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 13.dp),
+            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 18.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -336,7 +337,7 @@ private fun BrandTopBar(currentTitle: String, onMenu: () -> Unit) {
                     .background(BrandPalette.AccentGradient, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Text("إ", color = BrandPalette.Black, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Text("إ", color = BrandPalette.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
             }
         }
     }

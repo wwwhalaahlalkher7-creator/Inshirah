@@ -88,20 +88,20 @@ fun HomeScreen(
                 AccentLabel("الموعد القادم")
                 when {
                     !settings.locationConfigured -> {
-                        Text("ابدأ بتحديد موقعك", color = BrandPalette.Black, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                        Text("حتى نحسب مواقيت الصلاة لمدينتك بدقة.", color = BrandPalette.Black, fontSize = 14.sp)
+                        Text("ابدأ بتحديد موقعك", color = BrandPalette.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        Text("حتى نحسب مواقيت الصلاة لمدينتك بدقة.", color = BrandPalette.White, fontSize = 14.sp)
                         GradientActionButton(text = "ضبط مواقيت الصلاة", onClick = onOpenPrayer, onGradient = true)
                     }
                     nextEvent != null -> {
-                        Text(nextEvent.name, color = BrandPalette.Black, fontSize = 29.sp, fontWeight = FontWeight.Bold)
+                        Text(nextEvent.name, color = BrandPalette.White, fontSize = 29.sp, fontWeight = FontWeight.Bold)
                         val remainingSeconds = ((nextEvent.millis - now) / 1_000).coerceAtLeast(0)
                         RollingClock(
                             listOf(remainingSeconds / 3_600, remainingSeconds % 3_600 / 60, remainingSeconds % 60)
                                 .joinToString(":") { it.toString().padStart(2, '0') }
                         )
-                        Text("عند ${formatClock(nextEvent.millis)}", color = BrandPalette.Black, fontSize = 14.sp)
+                        Text("عند ${formatClock(nextEvent.millis)}", color = BrandPalette.White, fontSize = 14.sp)
                     }
-                    else -> Text("لا توجد مواعيد قادمة محسوبة", color = BrandPalette.Black)
+                    else -> Text("لا توجد مواعيد قادمة محسوبة", color = BrandPalette.White)
                 }
             }
         }
@@ -151,7 +151,7 @@ private fun RollingClock(value: String) {
                     },
                     label = "digit"
                 ) { digit ->
-                    Text(digit.toString(), color = BrandPalette.Black, fontSize = 40.sp, fontWeight = FontWeight.Bold)
+                    Text(digit.toString(), color = BrandPalette.White, fontSize = 40.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
