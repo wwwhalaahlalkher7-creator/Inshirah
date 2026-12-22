@@ -59,27 +59,19 @@ class QuranAudioRepository(context: Context) {
         if (reciterId != ID || surahNumber !in 1..TOTAL_SURAHS) null
         else fileOf(surahNumber).takeIf { it.isFile }?.let { Uri.fromFile(it) }
 
-    /** Word timings made by tools/make_timings.py, grouped into verses. Empty when not generated. */
+    /** Verse timings made by tools/make_timings.py. Empty when not generated. */
     fun readAyahTimings(reciterId: String, surahNumber: Int): List<AyahTiming> = runCatching {
         if (reciterId != ID) return emptyList()
         val path = "timings/%03d.json".format(java.util.Locale.US, surahNumber)
-        val text = app.assets.open(path).bufferedReader().use { it.readText() }.trim()
-        // Accepts a bare array or an object that wraps one.
-        val words = if (text.startsWith("[")) org.json.JSONArray(text) else org.json.JSONObject(text).let { root ->
-            root.keys().asSequence().firstNotNullOf { root.optJSONArray(it) }
-        }
-        val verses = sortedMapOf<Int, Pair<Long, Long>>()
-        for (i in 0 until words.length()) {
-            val word = words.getJSONObject(i)
-            val ayah = word.getString("verse_key").substringAfter(':').toInt()
-            val start = word.getLong("start_ms")
-            val end = word.getLong("end_ms")
-            val old = verses[ayah]
-            verses[ayah] = minOf(start, old?.first ?: start) to maxOf(end, old?.second ?: end)
-        }
-        val list = verses.entries.toList()
-        list.mapIndexed { i, verse ->
-            AyahTiming(verse.key, verse.value.first, list.getOrNull(i + 1)?.value?.first ?: verse.value.second)
+        val text = app.assets.open(path).bufferedReader().use { it.readText() }
+        val verses = org.json.JSONObject(text).getJSONArray("verse_timings")
+        List(verses.length()) { i ->
+            val verse = verses.getJSONObject(i)
+            AyahTiming(
+                verse.getString("verse_key").substringAfter(':').toInt(),
+                verse.getLong("timestamp_from"),
+                verse.getLong("timestamp_to")
+            )
         }
     }.getOrDefault(emptyList())
 }
