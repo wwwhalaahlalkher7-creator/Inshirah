@@ -1,0 +1,81 @@
+{
+  "chapter_id": 108,
+  "duration": 16091,
+  "format": "mp3",
+  "verse_timings": [
+    {
+      "verse_key": "108:1",
+      "timestamp_from": 2820,
+      "timestamp_to": 7840,
+      "duration": 5020,
+      "segments": [
+        [
+          1,
+          2820,
+          4660
+        ],
+        [
+          2,
+          4660,
+          6760
+        ],
+        [
+          3,
+          6760,
+          7840
+        ]
+      ]
+    },
+    {
+      "verse_key": "108:2",
+      "timestamp_from": 7840,
+      "timestamp_to": 10540,
+      "duration": 2700,
+      "segments": [
+        [
+          1,
+          7840,
+          8940
+        ],
+        [
+          2,
+          8940,
+          9880
+        ],
+        [
+          3,
+          9880,
+          10540
+        ]
+      ]
+    },
+    {
+      "verse_key": "108:3",
+      "timestamp_from": 10540,
+      "timestamp_to": 14000,
+      "duration": 3460,
+      "segments": [
+        [
+          1,
+          10540,
+          11360
+        ],
+        [
+          2,
+          11360,
+          12540
+        ],
+        [
+          3,
+          12540,
+          12900
+        ],
+        [
+          4,
+          12900,
+          14000
+        ]
+      ]
+    }
+  ]
+}
